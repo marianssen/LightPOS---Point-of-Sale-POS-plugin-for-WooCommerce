@@ -1,0 +1,1168 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: LightPOS - Point of Sale (POS) for WooCommerce\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-02 08:36+0000\n"
+"PO-Revision-Date: 2026-07-02 08:58+0000\n"
+"Last-Translator: \n"
+"Language-Team: Čeština\n"
+"Language: cs_CZ\n"
+"Plural-Forms: nplurals=3; plural=( n == 1 ) ? 0 : ( n >= 2 && n <= 4 ) ? 1 : "
+"2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Loco https://localise.biz/\n"
+"X-Domain: lightpos-point-of-sale-pos-for-woocommerce\n"
+"X-Loco-Version: 2.8.0; wp-6.9; php-8.2.29"
+
+#. %s is percentage value.
+#: includes/class-cart-service.php:829
+#, php-format
+msgid "%s%% discount"
+msgstr "%s%% sleva"
+
+#: includes/class-customer-service.php:151
+msgid "A customer with this email already exists."
+msgstr "Zákazník s tímto e-mailem již existuje."
+
+#. Description of the plugin
+msgid ""
+"A lightweight, customizable WooCommerce POS with a server-rendered frontend "
+"and unbundled JavaScript."
+msgstr ""
+"Lehký a přizpůsobitelný WooCommerce POS se serverově renderovaným frontendem "
+"a nebundlovaným JavaScriptem."
+
+#: includes/class-customer-service.php:147
+msgid "A valid email is required to create a customer account."
+msgstr "Pro vytvoření zákaznického účtu je vyžadována platná e-mailová adresa."
+
+#: includes/class-settings.php:256
+msgid ""
+"ACF relationship, post object, taxonomy, and user fields are resolved "
+"dynamically from their linked records. No product resave is required."
+msgstr ""
+"Pole ACF relationship, post object, taxonomy a user se dynamicky načítají z "
+"propojených záznamů. Není nutné znovu ukládat produkty."
+
+#: includes/class-assets.php:105 templates/pos/product-card.php:21
+msgid "Add"
+msgstr "Přidat"
+
+#: includes/class-settings.php:318
+msgid "Add customer field"
+msgstr "Přidat pole zákazníka"
+
+#: templates/pos/cart.php:54
+msgid "Add discount"
+msgstr "Přidat slevu"
+
+#: templates/pos/cart.php:37
+msgid "Add fee"
+msgstr "Přidat poplatek"
+
+#: templates/pos/cart.php:66
+msgid "Add shipping"
+msgstr "Přidat dopravu"
+
+#: includes/class-assets.php:126
+msgid "Add to cart"
+msgstr "Přidat do košíku"
+
+#: includes/class-cart-service.php:513
+msgid "Adjustment"
+msgstr "Úprava"
+
+#: templates/pos/filters.php:19
+msgid "All"
+msgstr "Vše"
+
+#: templates/pos/filters.php:34
+msgid "All brands"
+msgstr "Všechny značky"
+
+#: templates/pos/filters.php:25
+msgid "All categories"
+msgstr "Všechny kategorie"
+
+#: templates/pos/filters.php:67
+msgid "All languages"
+msgstr "Všechny jazyky"
+
+#: includes/class-settings.php:243
+msgid "All products"
+msgstr "Všechny produkty"
+
+#: includes/class-assets.php:160 templates/pos/orders.php:25
+msgid "All statuses"
+msgstr "Všechny stavy"
+
+#: templates/pos/filters.php:53
+msgid "All stock locations"
+msgstr "Všechna skladová umístění"
+
+#: templates/pos/filters.php:43
+msgid "All tags"
+msgstr "Všechny štítky"
+
+#: includes/class-settings.php:280
+msgid "Allow checkout without a stored customer."
+msgstr "Povolit dokončení objednávky bez uloženého zákazníka."
+
+#: includes/class-settings.php:275
+msgid "Allow currency switching"
+msgstr "Povolit přepínání měny"
+
+#: templates/pos/cart.php:30 templates/pos/cart.php:46
+#: templates/pos/cart.php:63
+msgid "Amount"
+msgstr "Částka"
+
+#: includes/class-customer-service.php:185
+msgid "Another customer already uses this email address."
+msgstr "Tuto e-mailovou adresu již používá jiný zákazník."
+
+#: templates/pos/cart.php:22
+msgid "Apply"
+msgstr "Použít"
+
+#: includes/class-settings.php:263
+msgid "Auto detect"
+msgstr "Automaticky rozpoznat"
+
+#: includes/class-assets.php:127
+msgid "Available stock"
+msgstr "Dostupné množství"
+
+#: includes/class-checkout-service.php:83
+msgid "Bank transfer"
+msgstr "Bankovní převod"
+
+#: templates/pos/customer-form.php:32
+msgid "Billing address 1"
+msgstr "Fakturační adresa 1"
+
+#: templates/pos/customer-form.php:33
+msgid "Billing address 2"
+msgstr "Fakturační adresa 2"
+
+#: templates/pos/customer-form.php:34
+msgid "Billing city"
+msgstr "Fakturační město"
+
+#: templates/pos/customer-form.php:29
+msgid "Billing company"
+msgstr "Fakturační společnost"
+
+#: templates/pos/customer-form.php:36
+msgid "Billing country"
+msgstr "Fakturační země"
+
+#: templates/pos/customer-form.php:23
+msgid "Billing details"
+msgstr "Fakturační údaje"
+
+#: templates/pos/customer-form.php:31
+msgid "Billing email"
+msgstr "Fakturační e-mail"
+
+#: templates/pos/customer-form.php:27
+msgid "Billing first name"
+msgstr "Fakturační jméno"
+
+#: templates/pos/customer-form.php:28
+msgid "Billing last name"
+msgstr "Fakturační příjmení"
+
+#: templates/pos/customer-form.php:30
+msgid "Billing phone"
+msgstr "Fakturační telefon"
+
+#: templates/pos/customer-form.php:35
+msgid "Billing postcode"
+msgstr "Fakturační PSČ"
+
+#: templates/pos/customer-form.php:37
+msgid "Billing state"
+msgstr "Fakturační kraj / stát"
+
+#: templates/pos/filters.php:32
+msgid "Brand"
+msgstr "Značka"
+
+#: includes/class-settings.php:248
+msgid "Brand taxonomy"
+msgstr "Taxonomie značek"
+
+#: includes/class-assets.php:144
+msgid "Cancel order"
+msgstr "Zrušit objednávku"
+
+#: includes/class-assets.php:162
+msgid "Cancel this POS order?"
+msgstr "Zrušit tuto POS objednávku?"
+
+#: includes/class-order-service.php:322
+msgid "Cancelled from Minimal POS."
+msgstr "Zrušeno z Minimal POS."
+
+#: includes/class-checkout-service.php:82
+msgid "Card terminal"
+msgstr "Platební terminál"
+
+#: templates/pos/cart.php:12
+msgid "Cart"
+msgstr "Košík"
+
+#: includes/class-assets.php:106
+msgid "Cart is empty."
+msgstr "Košík je prázdný."
+
+#: includes/class-assets.php:99
+msgid "Cart updated."
+msgstr "Košík byl aktualizován."
+
+#: includes/class-checkout-service.php:81
+msgid "Cash"
+msgstr "Hotovost"
+
+#: includes/class-settings.php:276
+msgid "Cashiers can switch currency in POS."
+msgstr "Pokladní mohou v POS přepínat měnu."
+
+#: templates/pos/filters.php:23
+msgid "Category"
+msgstr "Kategorie"
+
+#: includes/class-assets.php:120
+msgid "Change customer"
+msgstr "Změnit zákazníka"
+
+#: templates/pos/cart.php:73 templates/pos/checkout.php:15
+msgid "Checkout"
+msgstr "Pokladna"
+
+#: includes/class-assets.php:132
+msgid "Choose a stock location."
+msgstr "Vyberte skladové umístění."
+
+#: includes/class-assets.php:118 templates/pos/checkout.php:22
+msgid "Choose customer"
+msgstr "Vybrat zákazníka"
+
+#: includes/class-assets.php:130
+msgid "Choose location"
+msgstr "Vybrat umístění"
+
+#: includes/class-assets.php:104 templates/pos/product-card.php:19
+msgid "Choose options"
+msgstr "Vybrat možnosti"
+
+#: templates/pos/product-detail.php:13 templates/pos/customer-form.php:15
+#: templates/pos/checkout.php:16 templates/pos/order-complete.php:13
+#: templates/pos/customer-search.php:13 templates/pos/orders.php:13
+msgid "Close"
+msgstr "Zavřít"
+
+#: includes/class-settings.php:255
+msgid "Comma-separated whitelist. Example: _sku,_global_unique_id"
+msgstr ""
+"Seznam povolených klíčů oddělených čárkou. Příklad: _sku,_global_unique_id"
+
+#: templates/pos/cart.php:19
+msgid "Coupon"
+msgstr "Kupón"
+
+#: templates/pos/checkout.php:46
+msgid "Create order"
+msgstr "Vytvořit objednávku"
+
+#: includes/class-settings.php:265
+msgid "CURCY / Woo Multi Currency"
+msgstr "CURCY / Woo Multi Currency"
+
+#: templates/pos/header.php:25
+msgid "Currency"
+msgstr "Měna"
+
+#: includes/class-settings.php:260
+msgid "Currency adapter"
+msgstr "Adaptér měny"
+
+#: includes/class-assets.php:122 includes/class-assets.php:163
+#: templates/pos/customer-form.php:14
+msgid "Customer"
+msgstr "Zákazník"
+
+#: includes/class-assets.php:123
+msgid "Customer details"
+msgstr "Údaje o zákazníkovi"
+
+#: includes/class-rest-controller.php:642
+msgid "Customer not found."
+msgstr "Zákazník nebyl nalezen."
+
+#: includes/class-assets.php:100
+msgid "Customer selected."
+msgstr "Zákazník byl vybrán."
+
+#: templates/pos/customer-search.php:12
+msgid "Customers"
+msgstr "Zákazníci"
+
+#: includes/class-assets.php:150
+msgid "Date"
+msgstr "Datum"
+
+#: includes/class-settings.php:271
+msgid "Default POS currency"
+msgstr "Výchozí měna POS"
+
+#: includes/class-settings.php:238
+msgid "Default stock filter"
+msgstr "Výchozí skladový filtr"
+
+#: includes/class-settings.php:287
+msgid "Disabled POS languages"
+msgstr "Zakázané jazyky POS"
+
+#: includes/class-settings.php:326
+msgid "Selected languages are hidden from the POS product language filter, and cashiers will not be able to browse products in those languages inside POS."
+msgstr "Vybrané jazyky se skryjí z jazykového filtru produktů v POS a pokladní v těchto jazycích nebudou moci produkty v POS procházet."
+
+#: templates/pos/cart.php:42
+msgid "Discount"
+msgstr "Sleva"
+
+#: templates/pos/cart.php:21
+msgid "Discount code"
+msgstr "Slevový kód"
+
+#: templates/pos/cart.php:45
+msgid "Discount name"
+msgstr "Název slevy"
+
+#: templates/pos/cart.php:49
+msgid "Discount type"
+msgstr "Typ slevy"
+
+#: includes/class-settings.php:319
+msgid ""
+"Each row adds a text input to the POS customer form and saves it to user "
+"meta."
+msgstr ""
+"Každý řádek přidá textové pole do formuláře zákazníka v POS a uloží ho do "
+"uživatelských metadat."
+
+#: includes/class-assets.php:121
+msgid "Edit"
+msgstr "Upravit"
+
+#: includes/class-assets.php:154
+msgid "Edit customer details"
+msgstr "Upravit údaje zákazníka"
+
+#: templates/pos/customer-form.php:26
+msgid "Email"
+msgstr "E-mail"
+
+#: includes/class-settings.php:226
+msgid "Enable POS"
+msgstr "Povolit POS"
+
+#: includes/class-settings.php:227
+msgid "Enable the POS route and API."
+msgstr "Povolit POS cestu a API."
+
+#: templates/pos/cart.php:34
+msgid "Excl. VAT"
+msgstr "Bez DPH"
+
+#: includes/class-cart-service.php:321
+msgid "Failed to add product to cart."
+msgstr "Nepodařilo se přidat produkt do košíku."
+
+#: templates/pos/cart.php:26
+msgid "Fee"
+msgstr "Poplatek"
+
+#: includes/class-cart-service.php:823
+msgid "Fee (excl. VAT)"
+msgstr "Poplatek (bez DPH)"
+
+#: includes/class-cart-service.php:820
+msgid "Fee (incl. VAT)"
+msgstr "Poplatek (vč. DPH)"
+
+#: templates/pos/cart.php:29
+msgid "Fee name"
+msgstr "Název poplatku"
+
+#: templates/pos/cart.php:33
+msgid "Fee type"
+msgstr "Typ poplatku"
+
+#: includes/class-settings.php:320
+msgid "Field titles are registered for Polylang and WPML string translation."
+msgstr "Názvy polí jsou registrovány pro překlad řetězců v Polylang a WPML."
+
+#: templates/pos/filters.php:12
+msgid "Filters"
+msgstr "Filtry"
+
+#: includes/class-cart-service.php:838
+msgid "Fixed discount (excl. VAT)"
+msgstr "Pevná sleva (bez DPH)"
+
+#: includes/class-cart-service.php:835
+msgid "Fixed discount (incl. VAT)"
+msgstr "Pevná sleva (vč. DPH)"
+
+#: templates/pos/cart.php:50
+msgid "Fixed excl. VAT"
+msgstr "Pevná sleva (bez DPH)"
+
+#: templates/pos/cart.php:51
+msgid "Fixed incl. VAT"
+msgstr "Pevná sleva (vč. DPH)"
+
+#: includes/class-settings.php:266
+msgid "FOX Currency Switcher"
+msgstr "FOX Currency Switcher"
+
+#: includes/class-settings.php:279
+msgid "Guest checkout"
+msgstr "Objednávka bez registrace"
+
+#: includes/class-assets.php:161 includes/class-order-service.php:710
+msgid "Guest customer"
+msgstr "Host"
+
+#. URI of the plugin
+msgid "https://kceditions.com/"
+msgstr "https://kceditions.com/"
+
+#: includes/class-settings.php:241 templates/pos/filters.php:17
+msgid "In stock"
+msgstr "Skladem"
+
+#: templates/pos/cart.php:35
+msgid "Incl. VAT"
+msgstr "Vč. DPH"
+
+#: includes/class-assets.php:135 templates/pos/checkout.php:39
+msgid "Invoice email"
+msgstr "E-mail pro fakturu"
+
+#: templates/pos/settings.php:28
+msgid "Language"
+msgstr "Jazyk"
+
+#: includes/class-assets.php:101
+msgid "Invoice sent."
+msgstr "Faktura byla odeslána."
+
+#: includes/class-assets.php:139
+msgid ""
+"Invoice was not sent automatically. Use the field below to send it now or "
+"resend it later."
+msgstr ""
+"Faktura nebyla odeslána automaticky. Pomocí pole níže ji můžete odeslat nyní "
+"nebo později znovu."
+
+#: includes/class-assets.php:138
+#, php-format
+msgid ""
+"Invoice was sent automatically to %s. Use the field below to send it again."
+msgstr ""
+"Faktura byla automaticky odeslána na %s. Pomocí pole níže ji můžete odeslat "
+"znovu."
+
+#: includes/class-assets.php:148
+msgid "Items"
+msgstr "Položky"
+
+#. Author of the plugin
+msgid "KC Editions"
+msgstr "KC Editions"
+
+#: includes/class-assets.php:98
+msgid "Loading…"
+msgstr "Načítání…"
+
+#: includes/class-settings.php:162 includes/class-settings.php:163
+#: includes/class-settings.php:182 templates/pos/layout.php:16
+#: templates/pos/header.php:14
+msgid "Minimal POS"
+msgstr "Minimal POS"
+
+#. %s is the order count.
+#: includes/class-order-service.php:70
+#, php-format
+msgid "Minimal POS - Completed order <span class=\"count\">(%s)</span>"
+msgid_plural "Minimal POS - Completed order <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+"Minimal POS - Dokončená objednávka <span class=\"count\">(%s)</span>"
+msgstr[1] ""
+"Minimal POS - Dokončené objednávky <span class=\"count\">(%s)</span>"
+msgstr[2] ""
+"Minimal POS - Dokončených objednávek <span class=\"count\">(%s)</span>"
+
+#. Name of the plugin
+#: includes/class-settings.php:218
+msgid "Minimal POS for WooCommerce"
+msgstr "Minimal POS pro WooCommerce"
+
+#. %s is recipient email address.
+#: includes/class-checkout-service.php:327
+#, php-format
+msgid "Minimal POS invoice sent manually to %s."
+msgstr "Faktura z Minimal POS byla ručně odeslána na %s."
+
+#. %s is recipient email address.
+#: includes/class-checkout-service.php:229 includes/class-order-service.php:416
+#, php-format
+msgid "Minimal POS invoice sent to %s."
+msgstr "Faktura z Minimal POS byla odeslána na %s."
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:21
+msgid "Minimal POS Receipt"
+msgstr "Účtenka Minimal POS"
+
+#: includes/class-assets.php:119 templates/pos/checkout.php:23
+msgid "New customer"
+msgstr "Nový zákazník"
+
+#: includes/class-assets.php:117
+msgid "No customer selected."
+msgstr "Nebyl vybrán žádný zákazník."
+
+#: includes/class-assets.php:158
+msgid "No POS orders found."
+msgstr "Nebyly nalezeny žádné POS objednávky."
+
+#. %s: available quantity
+#: includes/integrations/class-wcms-stock-integration.php:208
+#: includes/integrations/class-wcms-stock-integration.php:266
+#, php-format
+msgid "Only %s unit(s) are available across stock locations."
+msgstr "Ve všech skladových umístěních je k dispozici pouze %s ks."
+
+#. %s: available quantity
+#: includes/integrations/class-wcms-stock-integration.php:193
+#: includes/integrations/class-wcms-stock-integration.php:251
+#, php-format
+msgid "Only %s unit(s) are available at the selected stock location."
+msgstr "Ve vybraném skladovém umístění je k dispozici pouze %s ks."
+
+#: includes/class-assets.php:143
+msgid "Open"
+msgstr "Otevřít"
+
+#: includes/class-settings.php:173 includes/class-settings.php:174
+#: includes/class-settings.php:220 includes/class-settings.php:610
+msgid "Open POS"
+msgstr "Otevřít POS"
+
+#: templates/pos/checkout.php:40
+msgid "Optional for guest checkout"
+msgstr "Volitelné pro objednávku bez registrace"
+
+#: includes/class-assets.php:134
+msgid "Order #"
+msgstr "Objednávka č."
+
+#: includes/class-assets.php:156
+msgid "Order cancelled."
+msgstr "Objednávka byla zrušena."
+
+#: templates/pos/order-complete.php:12
+msgid "Order complete"
+msgstr "Objednávka dokončena"
+
+#: includes/class-assets.php:164
+msgid "Order customer details"
+msgstr "Údaje zákazníka objednávky"
+
+#: includes/class-assets.php:159 templates/pos/orders.php:20
+msgid "Order no., customer, email"
+msgstr "Č. objednávky, zákazník, e-mail"
+
+#: templates/pos/checkout.php:35
+msgid "Order note"
+msgstr "Poznámka k objednávce"
+
+#: includes/class-assets.php:157
+msgid "Order refunded."
+msgstr "Objednávka byla refundována."
+
+#: includes/class-order-service.php:64 includes/class-order-service.php:92
+#: includes/class-order-service.php:97
+msgctxt "Order status"
+msgid "Minimal POS - Completed order"
+msgstr "Minimal POS - Dokončená objednávka"
+
+#: includes/class-assets.php:155
+msgid "Order updated."
+msgstr "Objednávka byla aktualizována."
+
+#: includes/class-assets.php:141 templates/pos/header.php:19
+msgid "Orders"
+msgstr "Objednávky"
+
+#: includes/class-checkout-service.php:84
+msgid "Other"
+msgstr "Jiné"
+
+#: includes/class-assets.php:133 includes/class-settings.php:242
+#: templates/pos/filters.php:18
+msgid "Out of stock"
+msgstr "Není skladem"
+
+#: includes/class-assets.php:151 templates/pos/checkout.php:27
+msgid "Payment method"
+msgstr "Platební metoda"
+
+#: templates/pos/cart.php:52
+msgid "Percentage %"
+msgstr "Procentuální sleva"
+
+#: includes/class-checkout-service.php:124
+msgid "Please choose a valid payment method."
+msgstr "Vyberte platnou platební metodu."
+
+#: includes/class-checkout-service.php:317 includes/class-order-service.php:407
+msgid "Please provide a valid email address."
+msgstr "Zadejte platnou e-mailovou adresu."
+
+#: includes/class-order-service.php:360
+msgid "Please provide a valid refund amount."
+msgstr "Zadejte platnou částku refundace."
+
+#: includes/class-settings.php:290
+msgid "Polylang is not active."
+msgstr "Polylang není aktivní."
+
+#: includes/class-capabilities.php:45
+msgid "POS Cashier"
+msgstr "POS pokladní"
+
+#: includes/class-settings.php:302
+msgid "POS customer meta fields"
+msgstr "Meta pole zákazníka POS"
+
+#: includes/class-router.php:173
+msgid "POS is currently disabled."
+msgstr "POS je momentálně vypnutý."
+
+#: includes/class-rest-controller.php:414 includes/class-order-service.php:244
+#: includes/class-order-service.php:313 includes/class-order-service.php:346
+#: includes/class-order-service.php:401
+msgid "POS order not found."
+msgstr "POS objednávka nebyla nalezena."
+
+#: templates/pos/orders.php:12
+msgid "POS orders"
+msgstr "POS objednávky"
+
+#: includes/class-settings.php:230
+msgid "POS slug"
+msgstr "Slug POS"
+
+#: includes/class-settings.php:284
+msgid "Preselect invoice sending at checkout."
+msgstr "Předvybrat odeslání faktury při dokončení objednávky."
+
+#: includes/class-cart-service.php:294
+msgid "Product cannot be added to the cart."
+msgstr "Produkt nelze přidat do košíku."
+
+#: templates/pos/product-detail.php:12
+msgid "Product detail"
+msgstr "Detail produktu"
+
+#: includes/class-cart-service.php:391 includes/class-cart-service.php:405
+msgid "Product is out of stock."
+msgstr "Produkt není skladem."
+
+#: templates/pos/filters.php:62
+msgid "Product language"
+msgstr "Jazyk produktu"
+
+#: templates/pos/filters.php:74
+msgid "Sorting"
+msgstr "Řazení"
+
+#: templates/pos/filters.php:77
+msgid "Sort products"
+msgstr "Řazení produktů"
+
+#: templates/pos/filters.php:79
+msgid "Alphabetically A-Z"
+msgstr "Abecedně A-Z"
+
+#: templates/pos/filters.php:80
+msgid "Alphabetically Z-A"
+msgstr "Abecedně Z-A"
+
+#: templates/pos/filters.php:81
+msgid "Price low to high"
+msgstr "Cena od nejnižší"
+
+#: templates/pos/filters.php:82
+msgid "Price high to low"
+msgstr "Cena od nejvyšší"
+
+#: includes/class-rest-controller.php:454
+msgid "Product not found."
+msgstr "Produkt nebyl nalezen."
+
+#: templates/pos/product-grid.php:14
+msgid "Products"
+msgstr "Produkty"
+
+#: includes/class-settings.php:234
+msgid "Products per page"
+msgstr "Produktů na stránku"
+
+#: includes/class-assets.php:125
+msgid "Quantity"
+msgstr "Množství"
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:22
+msgid "Receipt email sent for orders created in Minimal POS."
+msgstr "E-mail s účtenkou se odesílá pro objednávky vytvořené v Minimal POS."
+
+#: includes/class-assets.php:146
+msgid "Refund amount"
+msgstr "Částka refundace"
+
+#: includes/class-assets.php:145
+msgid "Refund order"
+msgstr "Refundovat objednávku"
+
+#: includes/class-assets.php:147
+msgid "Refund reason"
+msgstr "Důvod refundace"
+
+#: includes/class-assets.php:152
+msgid "Refunded"
+msgstr "Refundováno"
+
+#: includes/class-assets.php:153
+msgid "Remaining refundable amount"
+msgstr "Zbývající vratná částka"
+
+#: includes/class-settings.php:538
+msgid "Remove"
+msgstr "Odebrat"
+
+#: includes/class-assets.php:111
+msgid "Remove coupon"
+msgstr "Odstranit kupón"
+
+#: includes/class-assets.php:109
+msgid "Remove discount"
+msgstr "Odstranit slevu"
+
+#: includes/class-assets.php:108
+msgid "Remove fee"
+msgstr "Odstranit poplatek"
+
+#: includes/class-assets.php:107
+msgid "Remove item"
+msgstr "Odebrat položku"
+
+#: includes/class-assets.php:110
+msgid "Remove shipping"
+msgstr "Odstranit dopravu"
+
+#: includes/class-assets.php:102
+msgid "Request failed."
+msgstr "Požadavek selhal."
+
+#: includes/class-cart-service.php:365
+msgid "Requested quantity is not available."
+msgstr "Požadované množství není dostupné."
+
+#: includes/class-assets.php:137
+msgid "Resend invoice"
+msgstr "Znovu odeslat fakturu"
+
+#: templates/pos/customer-form.php:61
+msgid "Save customer"
+msgstr "Uložit zákazníka"
+
+#: templates/pos/customer-search.php:17
+msgid "Search"
+msgstr "Hledat"
+
+#: templates/pos/customer-search.php:16
+msgid "Search name, email, phone, company…"
+msgstr "Hledat jméno, e-mail, telefon, společnost…"
+
+#: templates/pos/orders.php:19
+msgid "Search POS orders"
+msgstr "Hledat POS objednávky"
+
+#: templates/pos/header.php:21
+msgid "Search products"
+msgstr "Hledat produkty"
+
+#: templates/pos/header.php:22
+msgid "Search title, content, SKU…"
+msgstr "Hledat název, obsah, SKU…"
+
+#: includes/class-settings.php:252
+msgid "Searchable meta keys"
+msgstr "Prohledávatelné meta klíče"
+
+#: includes/class-assets.php:124
+msgid "Select"
+msgstr "Vybrat"
+
+#: includes/class-assets.php:142 templates/pos/orders.php:32
+msgid "Select a POS order to view and manage it."
+msgstr "Vyberte POS objednávku pro zobrazení a správu."
+
+#: includes/class-assets.php:131
+msgid "Select a variation first"
+msgstr "Nejprve vyberte variantu"
+
+#: includes/class-assets.php:136
+msgid "Send invoice"
+msgstr "Odeslat fakturu"
+
+#: templates/pos/checkout.php:44
+msgid "Send invoice automatically"
+msgstr "Odeslat fakturu automaticky"
+
+#: includes/class-settings.php:283
+msgid "Send invoice by default"
+msgstr "Ve výchozím stavu odesílat fakturu"
+
+#: includes/class-settings.php:183
+msgid "Settings"
+msgstr "Nastavení"
+
+#: includes/class-cart-service.php:559 templates/pos/cart.php:59
+msgid "Shipping"
+msgstr "Doprava"
+
+#: templates/pos/customer-form.php:53
+msgid "Shipping address 1"
+msgstr "Doručovací adresa 1"
+
+#: templates/pos/customer-form.php:54
+msgid "Shipping address 2"
+msgstr "Doručovací adresa 2"
+
+#: templates/pos/customer-form.php:55
+msgid "Shipping city"
+msgstr "Doručovací město"
+
+#: templates/pos/customer-form.php:52
+msgid "Shipping company"
+msgstr "Doručovací společnost"
+
+#: templates/pos/customer-form.php:57
+msgid "Shipping country"
+msgstr "Doručovací země"
+
+#: templates/pos/customer-form.php:47
+msgid "Shipping details"
+msgstr "Doručovací údaje"
+
+#: templates/pos/customer-form.php:50
+msgid "Shipping first name"
+msgstr "Doručovací jméno"
+
+#: templates/pos/cart.php:62
+msgid "Shipping label"
+msgstr "Název dopravy"
+
+#: templates/pos/customer-form.php:51
+msgid "Shipping last name"
+msgstr "Doručovací příjmení"
+
+#: templates/pos/customer-form.php:56
+msgid "Shipping postcode"
+msgstr "Doručovací PSČ"
+
+#: templates/pos/customer-form.php:58
+msgid "Shipping state"
+msgstr "Doručovací kraj / stát"
+
+#: includes/class-assets.php:103
+msgid "Something went wrong."
+msgstr "Něco se pokazilo."
+
+#: includes/class-assets.php:149 templates/pos/orders.php:23
+msgid "Status"
+msgstr "Stav"
+
+#: templates/pos/filters.php:15
+msgid "Stock"
+msgstr "Sklad"
+
+#: includes/class-assets.php:128
+msgid "Stock by location"
+msgstr "Sklad podle umístění"
+
+#: includes/class-assets.php:129 templates/pos/filters.php:51
+msgid "Stock location"
+msgstr "Skladové umístění"
+
+#: includes/class-assets.php:112
+msgid "Subtotal"
+msgstr "Mezisoučet"
+
+#: includes/class-assets.php:114
+msgid "Subtotal excl. VAT"
+msgstr "Mezisoučet bez DPH"
+
+#: includes/class-assets.php:113
+msgid "Subtotal incl. VAT"
+msgstr "Mezisoučet vč. DPH"
+
+#: templates/pos/filters.php:41
+msgid "Tag"
+msgstr "Štítek"
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:53
+msgid "Thank you for your purchase"
+msgstr "Děkujeme za váš nákup"
+
+#: templates/emails/minimal-pos-receipt.php:12
+#: templates/emails/plain/minimal-pos-receipt.php:11
+msgid "Thank you for your purchase. Here is your POS receipt."
+msgstr "Děkujeme za váš nákup. Zde je vaše účtenka z POS."
+
+#: includes/class-checkout-service.php:117
+msgid "The cart is empty."
+msgstr "Košík je prázdný."
+
+#: includes/class-order-service.php:352
+msgid "There is no refundable amount left for this order."
+msgstr "Pro tuto objednávku již nezbývá žádná vratná částka."
+
+#: includes/class-order-service.php:317
+msgid "This order can no longer be cancelled."
+msgstr "Tuto objednávku již nelze zrušit."
+
+#: includes/class-settings.php:307
+msgid "Title"
+msgstr "Název"
+
+#: includes/class-assets.php:116
+msgid "Total"
+msgstr "Celkem"
+
+#: includes/class-checkout-service.php:134
+msgid "Unable to create the order."
+msgstr "Objednávku se nepodařilo vytvořit."
+
+#: includes/class-order-service.php:378
+msgid "Unable to create the refund."
+msgstr "Refundaci se nepodařilo vytvořit."
+
+#: includes/class-order-service.php:297 includes/class-order-service.php:329
+#: includes/class-order-service.php:384
+msgid "Unable to reload the POS order."
+msgstr "Nepodařilo se znovu načíst POS objednávku."
+
+#: includes/class-assets.php:140
+msgid "Use the field below to send or resend the invoice for this POS order."
+msgstr ""
+"Pomocí pole níže odešlete nebo znovu odešlete fakturu pro tuto POS "
+"objednávku."
+
+#: includes/class-settings.php:308
+msgid "User meta key"
+msgstr "Klíč uživatelských metadat"
+
+#: includes/class-assets.php:115
+msgid "VAT"
+msgstr "DPH"
+
+#: templates/pos/header.php:13
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+#: includes/class-settings.php:264
+msgid "WooCommerce base currency"
+msgstr "Základní měna WooCommerce"
+
+#: templates/pos/header.php:16 templates/pos/settings.php:40
+msgid "Wordpress admin"
+msgstr "Administrace WordPressu"
+
+#: includes/class-router.php:181 includes/class-settings.php:197
+msgid "You do not have permission to access the POS."
+msgstr "Nemáte oprávnění pro přístup do POS."
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:44
+msgid "Your receipt for order #{order_number}"
+msgstr "Vaše účtenka k objednávce č. {order_number}"
+
+#: includes/class-settings.php:293
+msgid "Enable receipt printing"
+msgstr "Povolit tisk účtenek"
+
+#: includes/class-settings.php:295
+msgid "Show a print receipt option after a POS order is created."
+msgstr "Zobrazit možnost tisku účtenky po vytvoření POS objednávky."
+
+#: includes/class-settings.php:299 templates/receipt.php:220
+msgid "Receipt logo"
+msgstr "Logo na účtence"
+
+#: includes/class-settings.php:302
+msgid "Optional. Choose an image from the WordPress media library for the logo shown on printed receipts."
+msgstr "Volitelné. Vyberte z knihovny médií WordPress obrázek loga, které se zobrazí na tištěných účtenkách."
+
+#: includes/class-settings.php:306
+msgid "Receipt contact details"
+msgstr "Kontaktní údaje na účtence"
+
+#: includes/class-settings.php:309
+msgid ""
+"Displayed on the printed receipt. Include your company name, address, "
+"Company ID, VAT ID, and any other statutory seller details you need."
+msgstr ""
+"Zobrazí se na tištěné účtence. Uveďte název společnosti, adresu, IČ, DIČ a "
+"další povinné údaje prodávajícího."
+
+#: includes/class-settings.php:310
+msgid ""
+"You can override the receipt template in a child theme by copying wp-content/"
+"plugins/lightpos-point-of-sale-pos-for-woocommerce/templates/receipt.php to wp-content/"
+"themes/your-child-theme/minimal-pos/receipt.php and customizing that file."
+msgstr ""
+"Šablonu účtenky můžete v child theme přepsat tak, že zkopírujete wp-content/"
+"plugins/lightpos-point-of-sale-pos-for-woocommerce/templates/receipt.php do wp-content/"
+"themes/your-child-theme/minimal-pos/receipt.php a tento soubor upravíte."
+
+#: includes/class-router.php:247
+msgid "Invalid receipt request."
+msgstr "Neplatný požadavek na účtenku."
+
+#: includes/class-router.php:265
+msgid "Receipt printing is disabled."
+msgstr "Tisk účtenek je vypnutý."
+
+#: includes/class-settings.php:303
+msgid "Choose logo"
+msgstr "Vybrat logo"
+
+#: includes/class-assets.php:236
+msgid "Choose receipt logo"
+msgstr "Vybrat logo účtenky"
+
+#: includes/class-assets.php:178 templates/receipt.php:353
+msgid "Print receipt"
+msgstr "Vytisknout účtenku"
+
+#: includes/class-assets.php:179 templates/receipt.php:222
+msgid "Receipt"
+msgstr "Účtenka"
+
+#: templates/receipt.php:52
+#, php-format
+msgid "Receipt %s"
+msgstr "Účtenka %s"
+
+#: templates/receipt.php:223
+msgid "POS sales receipt"
+msgstr "Prodejní účtenka POS"
+
+#: templates/receipt.php:227
+msgid "Receipt no."
+msgstr "Číslo účtenky"
+
+#: templates/receipt.php:231
+msgid "Issue date"
+msgstr "Datum vystavení"
+
+#: templates/receipt.php:235
+msgid "Taxable supply date"
+msgstr "Datum uskutečnění zdanitelného plnění"
+
+#: templates/receipt.php:247
+msgid "Seller"
+msgstr "Prodávající"
+
+#: templates/receipt.php:268
+msgid "Product / Service"
+msgstr "Produkt / Služba"
+
+#: templates/receipt.php:269
+msgid "Qty"
+msgstr "Množ."
+
+#: templates/receipt.php:270
+msgid "Unit price"
+msgstr "Jednotková cena"
+
+#: templates/receipt.php:320
+#, php-format
+msgid "VAT %s"
+msgstr "DPH %s"
+
+#: templates/receipt.php:337
+msgid "Total incl. VAT"
+msgstr "Celkem vč. DPH"
+
+#: templates/receipt.php:346
+msgid "Note"
+msgstr "Poznámka"
+
+#: includes/class-assets.php:154
+msgid "Increase quantity anyway?"
+msgstr "Zvýšit množství i přesto?"
+
+#: includes/class-assets.php:155
+msgid "Add to cart anyway?"
+msgstr "Přidat do košíku i přesto?"
+
+#: includes/class-assets.php:156 templates/pos/stock-confirm.php:12
+msgid "Stock warning"
+msgstr "Upozornění na sklad"
+
+#: includes/class-assets.php:157
+msgid "Add to cart"
+msgstr "Přidat do košíku"
+
+#: templates/pos/stock-confirm.php:12
+msgid "Requested quantity"
+msgstr "Požadované množství"
+
+#: templates/pos/stock-confirm.php:27
+msgid "Confirm quantity"
+msgstr "Potvrdit množství"
+
+#: templates/pos/stock-confirm.php:31
+msgid "Cancel"
+msgstr "Zrušit"
+
+#: includes/class-cart-service.php:453
+#, php-format
+msgid "Only %s unit(s) are available."
+msgstr "K dispozici je pouze %s ks."
+
+#: templates/pos/stock-confirm.php:32
+msgid "Update quantity"
+msgstr "Aktualizovat množství"
+
+#: includes/class-settings.php:304
+msgid "Remove logo"
+msgstr "Odebrat logo"
+
+#: includes/class-assets.php:237
+msgid "Use this logo"
+msgstr "Použít toto logo"
+
+#: templates/receipt.php:352
+msgid "This receipt uses the current browser print dialog."
+msgstr "Tato účtenka používá aktuální dialog tisku prohlížeče."

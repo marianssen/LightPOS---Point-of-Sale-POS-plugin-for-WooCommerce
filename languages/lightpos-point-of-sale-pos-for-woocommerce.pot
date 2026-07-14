@@ -1,0 +1,986 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: LightPOS - Point of Sale (POS) for WooCommerce\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-02 08:52+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: \n"
+"Language: \n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Loco https://localise.biz/\n"
+"X-Loco-Version: 2.8.0; wp-6.9; php-8.2.29\n"
+"X-Domain: lightpos-point-of-sale-pos-for-woocommerce"
+
+#. %s is percentage value.
+#: includes/class-cart-service.php:829
+#, php-format
+msgid "%s%% discount"
+msgstr ""
+
+#: includes/class-customer-service.php:151
+msgid "A customer with this email already exists."
+msgstr ""
+
+#. Description of the plugin
+msgid ""
+"A lightweight, customizable WooCommerce POS with a server-rendered frontend "
+"and unbundled JavaScript."
+msgstr ""
+
+#: includes/class-customer-service.php:147
+msgid "A valid email is required to create a customer account."
+msgstr ""
+
+#: includes/class-settings.php:256
+msgid ""
+"ACF relationship, post object, taxonomy, and user fields are resolved "
+"dynamically from their linked records. No product resave is required."
+msgstr ""
+
+#: includes/class-assets.php:105 templates/pos/product-card.php:21
+msgid "Add"
+msgstr ""
+
+#: includes/class-settings.php:318
+msgid "Add customer field"
+msgstr ""
+
+#: templates/pos/cart.php:54
+msgid "Add discount"
+msgstr ""
+
+#: templates/pos/cart.php:37
+msgid "Add fee"
+msgstr ""
+
+#: templates/pos/cart.php:66
+msgid "Add shipping"
+msgstr ""
+
+#: includes/class-assets.php:126
+msgid "Add to cart"
+msgstr ""
+
+#: includes/class-cart-service.php:513
+msgid "Adjustment"
+msgstr ""
+
+#: templates/pos/filters.php:19
+msgid "All"
+msgstr ""
+
+#: templates/pos/filters.php:34
+msgid "All brands"
+msgstr ""
+
+#: templates/pos/filters.php:25
+msgid "All categories"
+msgstr ""
+
+#: templates/pos/filters.php:67
+msgid "All languages"
+msgstr ""
+
+#: includes/class-settings.php:243
+msgid "All products"
+msgstr ""
+
+#: includes/class-assets.php:160 templates/pos/orders.php:25
+msgid "All statuses"
+msgstr ""
+
+#: templates/pos/filters.php:53
+msgid "All stock locations"
+msgstr ""
+
+#: templates/pos/filters.php:43
+msgid "All tags"
+msgstr ""
+
+#: includes/class-settings.php:280
+msgid "Allow checkout without a stored customer."
+msgstr ""
+
+#: includes/class-settings.php:275
+msgid "Allow currency switching"
+msgstr ""
+
+#: templates/pos/cart.php:30 templates/pos/cart.php:46
+#: templates/pos/cart.php:63
+msgid "Amount"
+msgstr ""
+
+#: includes/class-customer-service.php:185
+msgid "Another customer already uses this email address."
+msgstr ""
+
+#: templates/pos/cart.php:22
+msgid "Apply"
+msgstr ""
+
+#: includes/class-settings.php:263
+msgid "Auto detect"
+msgstr ""
+
+#: includes/class-assets.php:127
+msgid "Available stock"
+msgstr ""
+
+#: includes/class-checkout-service.php:83
+msgid "Bank transfer"
+msgstr ""
+
+#: templates/pos/customer-form.php:32
+msgid "Billing address 1"
+msgstr ""
+
+#: templates/pos/customer-form.php:33
+msgid "Billing address 2"
+msgstr ""
+
+#: templates/pos/customer-form.php:34
+msgid "Billing city"
+msgstr ""
+
+#: templates/pos/customer-form.php:29
+msgid "Billing company"
+msgstr ""
+
+#: templates/pos/customer-form.php:36
+msgid "Billing country"
+msgstr ""
+
+#: templates/pos/customer-form.php:23
+msgid "Billing details"
+msgstr ""
+
+#: templates/pos/customer-form.php:31
+msgid "Billing email"
+msgstr ""
+
+#: templates/pos/customer-form.php:27
+msgid "Billing first name"
+msgstr ""
+
+#: templates/pos/customer-form.php:28
+msgid "Billing last name"
+msgstr ""
+
+#: templates/pos/customer-form.php:30
+msgid "Billing phone"
+msgstr ""
+
+#: templates/pos/customer-form.php:35
+msgid "Billing postcode"
+msgstr ""
+
+#: templates/pos/customer-form.php:37
+msgid "Billing state"
+msgstr ""
+
+#: templates/pos/filters.php:32
+msgid "Brand"
+msgstr ""
+
+#: includes/class-settings.php:248
+msgid "Brand taxonomy"
+msgstr ""
+
+#: includes/class-assets.php:144
+msgid "Cancel order"
+msgstr ""
+
+#: includes/class-assets.php:162
+msgid "Cancel this POS order?"
+msgstr ""
+
+#: includes/class-order-service.php:322
+msgid "Cancelled from LightPOS."
+msgstr ""
+
+#: includes/class-checkout-service.php:82
+msgid "Card terminal"
+msgstr ""
+
+#: templates/pos/cart.php:12
+msgid "Cart"
+msgstr ""
+
+#: includes/class-assets.php:106
+msgid "Cart is empty."
+msgstr ""
+
+#: includes/class-assets.php:99
+msgid "Cart updated."
+msgstr ""
+
+#: includes/class-checkout-service.php:81
+msgid "Cash"
+msgstr ""
+
+#: includes/class-settings.php:276
+msgid "Cashiers can switch currency in POS."
+msgstr ""
+
+#: templates/pos/filters.php:23
+msgid "Category"
+msgstr ""
+
+#: includes/class-assets.php:120
+msgid "Change customer"
+msgstr ""
+
+#: templates/pos/cart.php:73 templates/pos/checkout.php:15
+msgid "Checkout"
+msgstr ""
+
+#: includes/class-assets.php:132
+msgid "Choose a stock location."
+msgstr ""
+
+#: includes/class-assets.php:118 templates/pos/checkout.php:22
+msgid "Choose customer"
+msgstr ""
+
+#: includes/class-assets.php:130
+msgid "Choose location"
+msgstr ""
+
+#: includes/class-assets.php:104 templates/pos/product-card.php:19
+msgid "Choose options"
+msgstr ""
+
+#: templates/pos/product-detail.php:13 templates/pos/customer-form.php:15
+#: templates/pos/checkout.php:16 templates/pos/order-complete.php:13
+#: templates/pos/customer-search.php:13 templates/pos/orders.php:13
+msgid "Close"
+msgstr ""
+
+#: includes/class-settings.php:255
+msgid "Comma-separated whitelist. Example: _sku,_global_unique_id"
+msgstr ""
+
+#: templates/pos/cart.php:19
+msgid "Coupon"
+msgstr ""
+
+#: templates/pos/checkout.php:46
+msgid "Create order"
+msgstr ""
+
+#: includes/class-settings.php:265
+msgid "CURCY / Woo Multi Currency"
+msgstr ""
+
+#: templates/pos/header.php:25
+msgid "Currency"
+msgstr ""
+
+#: includes/class-settings.php:260
+msgid "Currency adapter"
+msgstr ""
+
+#: includes/class-assets.php:122 includes/class-assets.php:163
+#: templates/pos/customer-form.php:14
+msgid "Customer"
+msgstr ""
+
+#: includes/class-assets.php:123
+msgid "Customer details"
+msgstr ""
+
+#: includes/class-rest-controller.php:642
+msgid "Customer not found."
+msgstr ""
+
+#: includes/class-assets.php:100
+msgid "Customer selected."
+msgstr ""
+
+#: templates/pos/customer-search.php:12
+msgid "Customers"
+msgstr ""
+
+#: includes/class-assets.php:150
+msgid "Date"
+msgstr ""
+
+#: includes/class-settings.php:271
+msgid "Default POS currency"
+msgstr ""
+
+#: includes/class-settings.php:238
+msgid "Default stock filter"
+msgstr ""
+
+#: includes/class-settings.php:287
+msgid "Disabled POS languages"
+msgstr ""
+
+#: includes/class-settings.php:326
+msgid "Selected languages are hidden from the POS product language filter, and cashiers will not be able to browse products in those languages inside POS."
+msgstr ""
+
+#: templates/pos/cart.php:42
+msgid "Discount"
+msgstr ""
+
+#: templates/pos/cart.php:21
+msgid "Discount code"
+msgstr ""
+
+#: templates/pos/cart.php:45
+msgid "Discount name"
+msgstr ""
+
+#: templates/pos/cart.php:49
+msgid "Discount type"
+msgstr ""
+
+#: includes/class-settings.php:319
+msgid ""
+"Each row adds a text input to the POS customer form and saves it to user "
+"meta."
+msgstr ""
+
+#: includes/class-assets.php:121
+msgid "Edit"
+msgstr ""
+
+#: includes/class-assets.php:154
+msgid "Edit customer details"
+msgstr ""
+
+#: templates/pos/customer-form.php:26
+msgid "Email"
+msgstr ""
+
+#: includes/class-settings.php:226
+msgid "Enable POS"
+msgstr ""
+
+#: includes/class-settings.php:227
+msgid "Enable the POS route and API."
+msgstr ""
+
+#: templates/pos/cart.php:34
+msgid "Excl. VAT"
+msgstr ""
+
+#: includes/class-cart-service.php:321
+msgid "Failed to add product to cart."
+msgstr ""
+
+#: templates/pos/cart.php:26
+msgid "Fee"
+msgstr ""
+
+#: includes/class-cart-service.php:823
+msgid "Fee (excl. VAT)"
+msgstr ""
+
+#: includes/class-cart-service.php:820
+msgid "Fee (incl. VAT)"
+msgstr ""
+
+#: templates/pos/cart.php:29
+msgid "Fee name"
+msgstr ""
+
+#: templates/pos/cart.php:33
+msgid "Fee type"
+msgstr ""
+
+#: includes/class-settings.php:320
+msgid "Field titles are registered for Polylang and WPML string translation."
+msgstr ""
+
+#: templates/pos/filters.php:12
+msgid "Filters"
+msgstr ""
+
+#: includes/class-cart-service.php:838
+msgid "Fixed discount (excl. VAT)"
+msgstr ""
+
+#: includes/class-cart-service.php:835
+msgid "Fixed discount (incl. VAT)"
+msgstr ""
+
+#: templates/pos/cart.php:50
+msgid "Fixed excl. VAT"
+msgstr ""
+
+#: templates/pos/cart.php:51
+msgid "Fixed incl. VAT"
+msgstr ""
+
+#: includes/class-settings.php:266
+msgid "FOX Currency Switcher"
+msgstr ""
+
+#: includes/class-settings.php:279
+msgid "Guest checkout"
+msgstr ""
+
+#: includes/class-assets.php:161 includes/class-order-service.php:710
+msgid "Guest customer"
+msgstr ""
+
+#. URI of the plugin
+msgid "https://github.com/marianssen/LightPOS---Point-of-Sale-POS-plugin-for-WooCommerce"
+msgstr ""
+
+#: includes/class-settings.php:241 templates/pos/filters.php:17
+msgid "In stock"
+msgstr ""
+
+#: templates/pos/cart.php:35
+msgid "Incl. VAT"
+msgstr ""
+
+#: includes/class-assets.php:135 templates/pos/checkout.php:39
+msgid "Invoice email"
+msgstr ""
+
+#: includes/class-assets.php:101
+msgid "Invoice sent."
+msgstr ""
+
+#: includes/class-assets.php:139
+msgid ""
+"Invoice was not sent automatically. Use the field below to send it now or "
+"resend it later."
+msgstr ""
+
+#: includes/class-assets.php:138
+#, php-format
+msgid ""
+"Invoice was sent automatically to %s. Use the field below to send it again."
+msgstr ""
+
+#: includes/class-assets.php:148
+msgid "Items"
+msgstr ""
+
+#. Author of the plugin
+msgid "Marián Rehák"
+msgstr ""
+
+#: includes/class-assets.php:98
+msgid "Loading…"
+msgstr ""
+
+#: includes/class-settings.php:162 includes/class-settings.php:163
+#: includes/class-settings.php:182 templates/pos/layout.php:16
+#: templates/pos/header.php:14
+msgid "LightPOS"
+msgstr ""
+
+#. %s is the order count.
+#: includes/class-order-service.php:70
+#, php-format
+msgid "LightPOS - Completed order <span class=\"count\">(%s)</span>"
+msgid_plural "LightPOS - Completed order <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Name of the plugin
+#: includes/class-settings.php:218
+msgid "LightPOS - Point of Sale (POS) for WooCommerce"
+msgstr ""
+
+#. %s is recipient email address.
+#: includes/class-checkout-service.php:327
+#, php-format
+msgid "LightPOS invoice sent manually to %s."
+msgstr ""
+
+#. %s is recipient email address.
+#: includes/class-checkout-service.php:229 includes/class-order-service.php:416
+#, php-format
+msgid "LightPOS invoice sent to %s."
+msgstr ""
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:21
+msgid "LightPOS Receipt"
+msgstr ""
+
+#: includes/class-assets.php:119 templates/pos/checkout.php:23
+msgid "New customer"
+msgstr ""
+
+#: includes/class-assets.php:117
+msgid "No customer selected."
+msgstr ""
+
+#: includes/class-assets.php:158
+msgid "No POS orders found."
+msgstr ""
+
+#. %s: available quantity
+#: includes/integrations/class-wcms-stock-integration.php:208
+#: includes/integrations/class-wcms-stock-integration.php:266
+#, php-format
+msgid "Only %s unit(s) are available across stock locations."
+msgstr ""
+
+#. %s: available quantity
+#: includes/integrations/class-wcms-stock-integration.php:193
+#: includes/integrations/class-wcms-stock-integration.php:251
+#, php-format
+msgid "Only %s unit(s) are available at the selected stock location."
+msgstr ""
+
+#: includes/class-assets.php:143
+msgid "Open"
+msgstr ""
+
+#: includes/class-settings.php:173 includes/class-settings.php:174
+#: includes/class-settings.php:220 includes/class-settings.php:610
+msgid "Open POS"
+msgstr ""
+
+#: templates/pos/checkout.php:40
+msgid "Optional for guest checkout"
+msgstr ""
+
+#: includes/class-assets.php:134
+msgid "Order #"
+msgstr ""
+
+#: includes/class-assets.php:156
+msgid "Order cancelled."
+msgstr ""
+
+#: templates/pos/order-complete.php:12
+msgid "Order complete"
+msgstr ""
+
+#: includes/class-assets.php:164
+msgid "Order customer details"
+msgstr ""
+
+#: includes/class-assets.php:159 templates/pos/orders.php:20
+msgid "Order no., customer, email"
+msgstr ""
+
+#: templates/pos/checkout.php:35
+msgid "Order note"
+msgstr ""
+
+#: includes/class-assets.php:157
+msgid "Order refunded."
+msgstr ""
+
+#: includes/class-order-service.php:64 includes/class-order-service.php:92
+#: includes/class-order-service.php:97
+msgctxt "Order status"
+msgid "LightPOS - Completed order"
+msgstr ""
+
+#: includes/class-assets.php:155
+msgid "Order updated."
+msgstr ""
+
+#: includes/class-assets.php:141 templates/pos/header.php:19
+msgid "Orders"
+msgstr ""
+
+#: includes/class-checkout-service.php:84
+msgid "Other"
+msgstr ""
+
+#: includes/class-assets.php:133 includes/class-settings.php:242
+#: templates/pos/filters.php:18
+msgid "Out of stock"
+msgstr ""
+
+#: includes/class-assets.php:151 templates/pos/checkout.php:27
+msgid "Payment method"
+msgstr ""
+
+#: templates/pos/cart.php:52
+msgid "Percentage %"
+msgstr ""
+
+#: includes/class-checkout-service.php:124
+msgid "Please choose a valid payment method."
+msgstr ""
+
+#: includes/class-checkout-service.php:317 includes/class-order-service.php:407
+msgid "Please provide a valid email address."
+msgstr ""
+
+#: includes/class-order-service.php:360
+msgid "Please provide a valid refund amount."
+msgstr ""
+
+#: includes/class-settings.php:290
+msgid "Polylang is not active."
+msgstr ""
+
+#: includes/class-capabilities.php:45
+msgid "POS Cashier"
+msgstr ""
+
+#: includes/class-settings.php:302
+msgid "POS customer meta fields"
+msgstr ""
+
+#: includes/class-router.php:173
+msgid "POS is currently disabled."
+msgstr ""
+
+#: includes/class-rest-controller.php:414 includes/class-order-service.php:244
+#: includes/class-order-service.php:313 includes/class-order-service.php:346
+#: includes/class-order-service.php:401
+msgid "POS order not found."
+msgstr ""
+
+#: templates/pos/orders.php:12
+msgid "POS orders"
+msgstr ""
+
+#: includes/class-settings.php:230
+msgid "POS slug"
+msgstr ""
+
+#: includes/class-settings.php:284
+msgid "Preselect invoice sending at checkout."
+msgstr ""
+
+#: includes/class-cart-service.php:294
+msgid "Product cannot be added to the cart."
+msgstr ""
+
+#: templates/pos/product-detail.php:12
+msgid "Product detail"
+msgstr ""
+
+#: includes/class-cart-service.php:391 includes/class-cart-service.php:405
+msgid "Product is out of stock."
+msgstr ""
+
+#: templates/pos/filters.php:62
+msgid "Product language"
+msgstr ""
+
+#: templates/pos/filters.php:74
+msgid "Sorting"
+msgstr ""
+
+#: templates/pos/filters.php:77
+msgid "Sort products"
+msgstr ""
+
+#: templates/pos/filters.php:79
+msgid "Alphabetically A-Z"
+msgstr ""
+
+#: templates/pos/filters.php:80
+msgid "Alphabetically Z-A"
+msgstr ""
+
+#: templates/pos/filters.php:81
+msgid "Price low to high"
+msgstr ""
+
+#: templates/pos/filters.php:82
+msgid "Price high to low"
+msgstr ""
+
+#: includes/class-rest-controller.php:454
+msgid "Product not found."
+msgstr ""
+
+#: templates/pos/product-grid.php:14
+msgid "Products"
+msgstr ""
+
+#: includes/class-settings.php:234
+msgid "Products per page"
+msgstr ""
+
+#: includes/class-assets.php:125
+msgid "Quantity"
+msgstr ""
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:22
+msgid "Receipt email sent for orders created in LightPOS."
+msgstr ""
+
+#: includes/class-assets.php:146
+msgid "Refund amount"
+msgstr ""
+
+#: includes/class-assets.php:145
+msgid "Refund order"
+msgstr ""
+
+#: includes/class-assets.php:147
+msgid "Refund reason"
+msgstr ""
+
+#: includes/class-assets.php:152
+msgid "Refunded"
+msgstr ""
+
+#: includes/class-assets.php:153
+msgid "Remaining refundable amount"
+msgstr ""
+
+#: includes/class-settings.php:538
+msgid "Remove"
+msgstr ""
+
+#: includes/class-assets.php:111
+msgid "Remove coupon"
+msgstr ""
+
+#: includes/class-assets.php:109
+msgid "Remove discount"
+msgstr ""
+
+#: includes/class-assets.php:108
+msgid "Remove fee"
+msgstr ""
+
+#: includes/class-assets.php:107
+msgid "Remove item"
+msgstr ""
+
+#: includes/class-assets.php:110
+msgid "Remove shipping"
+msgstr ""
+
+#: includes/class-assets.php:102
+msgid "Request failed."
+msgstr ""
+
+#: includes/class-cart-service.php:365
+msgid "Requested quantity is not available."
+msgstr ""
+
+#: includes/class-assets.php:137
+msgid "Resend invoice"
+msgstr ""
+
+#: templates/pos/customer-form.php:61
+msgid "Save customer"
+msgstr ""
+
+#: templates/pos/customer-search.php:17
+msgid "Search"
+msgstr ""
+
+#: templates/pos/customer-search.php:16
+msgid "Search name, email, phone, company…"
+msgstr ""
+
+#: templates/pos/orders.php:19
+msgid "Search POS orders"
+msgstr ""
+
+#: templates/pos/header.php:21
+msgid "Search products"
+msgstr ""
+
+#: templates/pos/header.php:22
+msgid "Search title, content, SKU…"
+msgstr ""
+
+#: includes/class-settings.php:252
+msgid "Searchable meta keys"
+msgstr ""
+
+#: includes/class-assets.php:124
+msgid "Select"
+msgstr ""
+
+#: includes/class-assets.php:142 templates/pos/orders.php:32
+msgid "Select a POS order to view and manage it."
+msgstr ""
+
+#: includes/class-assets.php:131
+msgid "Select a variation first"
+msgstr ""
+
+#: includes/class-assets.php:136
+msgid "Send invoice"
+msgstr ""
+
+#: templates/pos/checkout.php:44
+msgid "Send invoice automatically"
+msgstr ""
+
+#: includes/class-settings.php:283
+msgid "Send invoice by default"
+msgstr ""
+
+#: includes/class-settings.php:183
+msgid "Settings"
+msgstr ""
+
+#: includes/class-cart-service.php:559 templates/pos/cart.php:59
+msgid "Shipping"
+msgstr ""
+
+#: templates/pos/customer-form.php:53
+msgid "Shipping address 1"
+msgstr ""
+
+#: templates/pos/customer-form.php:54
+msgid "Shipping address 2"
+msgstr ""
+
+#: templates/pos/customer-form.php:55
+msgid "Shipping city"
+msgstr ""
+
+#: templates/pos/customer-form.php:52
+msgid "Shipping company"
+msgstr ""
+
+#: templates/pos/customer-form.php:57
+msgid "Shipping country"
+msgstr ""
+
+#: templates/pos/customer-form.php:47
+msgid "Shipping details"
+msgstr ""
+
+#: templates/pos/customer-form.php:50
+msgid "Shipping first name"
+msgstr ""
+
+#: templates/pos/cart.php:62
+msgid "Shipping label"
+msgstr ""
+
+#: templates/pos/customer-form.php:51
+msgid "Shipping last name"
+msgstr ""
+
+#: templates/pos/customer-form.php:56
+msgid "Shipping postcode"
+msgstr ""
+
+#: templates/pos/customer-form.php:58
+msgid "Shipping state"
+msgstr ""
+
+#: includes/class-assets.php:103
+msgid "Something went wrong."
+msgstr ""
+
+#: includes/class-assets.php:149 templates/pos/orders.php:23
+msgid "Status"
+msgstr ""
+
+#: templates/pos/filters.php:15
+msgid "Stock"
+msgstr ""
+
+#: includes/class-assets.php:128
+msgid "Stock by location"
+msgstr ""
+
+#: includes/class-assets.php:129 templates/pos/filters.php:51
+msgid "Stock location"
+msgstr ""
+
+#: includes/class-assets.php:112
+msgid "Subtotal"
+msgstr ""
+
+#: includes/class-assets.php:114
+msgid "Subtotal excl. VAT"
+msgstr ""
+
+#: includes/class-assets.php:113
+msgid "Subtotal incl. VAT"
+msgstr ""
+
+#: templates/pos/filters.php:41
+msgid "Tag"
+msgstr ""
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:53
+msgid "Thank you for your purchase"
+msgstr ""
+
+#: templates/emails/minimal-pos-receipt.php:12
+#: templates/emails/plain/minimal-pos-receipt.php:11
+msgid "Thank you for your purchase. Here is your POS receipt."
+msgstr ""
+
+#: includes/class-checkout-service.php:117
+msgid "The cart is empty."
+msgstr ""
+
+#: includes/class-order-service.php:352
+msgid "There is no refundable amount left for this order."
+msgstr ""
+
+#: includes/class-order-service.php:317
+msgid "This order can no longer be cancelled."
+msgstr ""
+
+#: includes/class-settings.php:307
+msgid "Title"
+msgstr ""
+
+#: includes/class-assets.php:116
+msgid "Total"
+msgstr ""
+
+#: includes/class-checkout-service.php:134
+msgid "Unable to create the order."
+msgstr ""
+
+#: includes/class-order-service.php:378
+msgid "Unable to create the refund."
+msgstr ""
+
+#: includes/class-order-service.php:297 includes/class-order-service.php:329
+#: includes/class-order-service.php:384
+msgid "Unable to reload the POS order."
+msgstr ""
+
+#: includes/class-assets.php:140
+msgid "Use the field below to send or resend the invoice for this POS order."
+msgstr ""
+
+#: includes/class-settings.php:308
+msgid "User meta key"
+msgstr ""
+
+#: includes/class-assets.php:115
+msgid "VAT"
+msgstr ""
+
+#: templates/pos/header.php:13
+msgid "WooCommerce"
+msgstr ""
+
+#: includes/class-settings.php:264
+msgid "WooCommerce base currency"
+msgstr ""
+
+#: templates/pos/header.php:16 templates/pos/settings.php:40
+msgid "Wordpress admin"
+msgstr ""
+
+#: includes/class-router.php:181 includes/class-settings.php:197
+msgid "You do not have permission to access the POS."
+msgstr ""
+
+#: includes/emails/class-wc-email-minimal-pos-receipt.php:44
+msgid "Your receipt for order #{order_number}"
+msgstr ""

@@ -1,0 +1,844 @@
+:root {
+	--minimal-pos-bg: #f5f6f7;
+	--minimal-pos-panel: #ffffff;
+	--minimal-pos-panel-muted: #fafafa;
+	--minimal-pos-border: #d9dde3;
+	--minimal-pos-border-strong: #c5cad3;
+	--minimal-pos-ink: #111827;
+	--minimal-pos-muted: #6b7280;
+	--minimal-pos-accent: #1f2937;
+	--minimal-pos-accent-strong: #0f172a;
+	--minimal-pos-alert: #b42318;
+	--minimal-pos-focus: #2563eb;
+	--minimal-pos-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+/* Base page shell */
+body.minimal-pos-page {
+	margin: 0;
+	background: var(--minimal-pos-bg);
+	color: var(--minimal-pos-ink);
+	font-family: Helvetica, Arial, sans-serif;
+	font-size: 13px;
+	line-height: 1.35;
+}
+
+.minimal-pos-app {
+	min-height: 100vh;
+}
+
+.minimal-pos-header,
+.minimal-pos-shell,
+.minimal-pos-sidebar,
+.minimal-pos-cart-panel,
+.minimal-pos-dialog,
+.minimal-pos-product-card {
+	box-sizing: border-box;
+}
+
+/* Header */
+.minimal-pos-header {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.625rem 0.875rem;
+	border-bottom: 1px solid var(--minimal-pos-border);
+	background: #ffffff;
+}
+
+.minimal-pos-branding {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 2rem;
+}
+
+.minimal-pos-settings-trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1rem;
+}
+
+.minimal-pos-branding-text {
+	display: grid;
+	gap: 0.15rem;
+}
+
+.minimal-pos-branding h1,
+.minimal-pos-section-heading h2,
+.minimal-pos-product-card h3 {
+	margin: 0;
+}
+
+.minimal-pos-branding h1 {
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.1;
+}
+
+.minimal-pos-kicker {
+	margin: 0 0 0.15rem;
+	font-size: 0.625rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.minimal-pos-admin-return {
+	flex: 0 0 auto;
+	text-decoration: none;
+}
+
+.minimal-pos-settings-admin-link {
+	text-decoration: none;
+	justify-content: center;
+}
+
+.minimal-pos-user {
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: var(--minimal-pos-panel-muted);
+	font-size: 0.75rem;
+	color: var(--minimal-pos-muted);
+	white-space: nowrap;
+}
+
+/* Main layout panels */
+.minimal-pos-shell {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr) 420px;
+	gap: 0.75rem;
+	padding: 0.75rem;
+}
+
+.minimal-pos-sidebar,
+.minimal-pos-products-panel,
+.minimal-pos-cart,
+.minimal-pos-dialog {
+	border-radius: 4px;
+}
+
+.minimal-pos-sidebar,
+.minimal-pos-products-panel,
+.minimal-pos-cart {
+	padding: 0.75rem;
+	border: 1px solid var(--minimal-pos-border);
+	background: var(--minimal-pos-panel);
+	box-shadow: var(--minimal-pos-shadow);
+}
+
+.minimal-pos-cart {
+	position: sticky;
+	top: 3.75rem;
+}
+
+.minimal-pos-section-heading {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.minimal-pos-section-heading h2 {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.minimal-pos-section-heading p {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-filter-subheading {
+	padding-top: 1rem;
+	border-top: 1px solid var(--minimal-pos-border);
+}
+
+.minimal-pos-filter-subheading h3 {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--minimal-pos-ink);
+}
+
+/* Shared form controls */
+.minimal-pos-filters,
+.minimal-pos-stacked-form,
+.minimal-pos-customer-form {
+	display: grid;
+	gap: 0.65rem;
+}
+
+.minimal-pos-filters label,
+.minimal-pos-stacked-form label,
+.minimal-pos-customer-form label {
+	display: grid;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+}
+
+.minimal-pos-filters span,
+.minimal-pos-stacked-form span,
+.minimal-pos-customer-form span {
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-search,
+.minimal-pos-select-wrap {
+	margin-bottom: 0;
+}
+
+.minimal-pos-select-wrap {
+	display: flex;
+	align-items: center;
+	gap: 0 12px;
+}
+
+.minimal-pos-search input,
+.minimal-pos-app select,
+.minimal-pos-filters input,
+.minimal-pos-inline-form input,
+.minimal-pos-stacked-form input,
+.minimal-pos-stacked-form textarea,
+.minimal-pos-customer-form input {
+	min-height: 34px;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: #ffffff;
+	color: var(--minimal-pos-ink);
+	font: inherit;
+	line-height: 1.2;
+}
+
+.minimal-pos-app select {
+	appearance: none;
+	height: 34px;
+	min-height: 34px;
+	padding-right: 2rem;
+	background-color: #ffffff;
+	background-image:
+		linear-gradient(45deg, transparent 50%, var(--minimal-pos-muted) 50%),
+		linear-gradient(135deg, var(--minimal-pos-muted) 50%, transparent 50%),
+		linear-gradient(to right, var(--minimal-pos-border), var(--minimal-pos-border));
+	background-position:
+		calc(100% - 15px) 14px,
+		calc(100% - 10px) 14px,
+		calc(100% - 2rem) 6px;
+	background-size:
+		5px 5px,
+		5px 5px,
+		1px 22px;
+	background-repeat: no-repeat;
+	box-shadow: inset 0 1px 1px rgba(16, 24, 40, 0.03);
+}
+
+.minimal-pos-app select:hover {
+	border-color: var(--minimal-pos-border-strong);
+	background-color: var(--minimal-pos-panel-muted);
+}
+
+#minimal-pos-search {
+	min-width: 300px;
+}
+
+.minimal-pos-stacked-form textarea {
+	min-height: 88px;
+	resize: vertical;
+}
+
+.minimal-pos-inline-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 90px auto;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.minimal-pos-inline-form-stacked,
+#minimal-pos-fee-form,
+#minimal-pos-discount-form,
+#minimal-pos-shipping-form {
+	grid-template-columns: 1fr;
+	align-items: stretch;
+}
+
+.minimal-pos-inline-form-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 100px;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.minimal-pos-inline-form-row-actions,
+#minimal-pos-coupon-form {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+#minimal-pos-shipping-form .minimal-pos-inline-form-row-actions {
+	justify-content: end;
+}
+
+#minimal-pos-shipping-form .minimal-pos-inline-form-row-actions .minimal-pos-button {
+	justify-self: end;
+}
+
+.minimal-pos-form-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.65rem;
+}
+
+.minimal-pos-form-section {
+	display: grid;
+	gap: 0.65rem;
+	padding: 0.7rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: var(--minimal-pos-panel-muted);
+}
+
+.minimal-pos-form-section-heading {
+	padding-bottom: 0.45rem;
+	border-bottom: 1px solid var(--minimal-pos-border);
+}
+
+.minimal-pos-form-section-heading h3 {
+	margin: 0;
+	font-size: 0.78rem;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.minimal-pos-inline-check {
+	display: flex !important;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.minimal-pos-inline-check input {
+	width: auto;
+	min-height: auto;
+}
+
+/* Buttons */
+.minimal-pos-button,
+.minimal-pos-icon-button {
+	align-items: center;
+	border: 1px solid var(--minimal-pos-border-strong);
+	border-radius: 4px;
+	font: inherit;
+	cursor: pointer;
+}
+
+.minimal-pos-button {
+	display: flex;
+	min-height: 34px;
+	padding: 0.45rem 0.7rem;
+	background: var(--minimal-pos-accent);
+	color: #ffffff;
+	font-size: 0.75rem;
+	font-weight: 500;
+}
+
+.minimal-pos-button-secondary {
+	background: #f3f4f6;
+	color: var(--minimal-pos-ink);
+}
+
+.minimal-pos-button:disabled,
+.minimal-pos-button-secondary:disabled,
+.minimal-pos-icon-button:disabled {
+	background: #d1d5db;
+	color: #6b7280;
+	cursor: not-allowed;
+}
+
+.minimal-pos-icon-button {
+	display: block;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	background: #ffffff;
+	color: var(--minimal-pos-ink);
+	font-size: 0.9rem;
+	line-height: 1;
+}
+
+.minimal-pos-button:hover,
+.minimal-pos-button:focus-visible,
+.minimal-pos-icon-button:hover,
+.minimal-pos-icon-button:focus-visible,
+.minimal-pos-button-secondary:hover,
+.minimal-pos-button-secondary:focus-visible {
+	background: var(--minimal-pos-accent-strong);
+	color: var(--minimal-pos-bg);
+	text-decoration: none;
+}
+
+.minimal-pos-icon-button:hover img {
+	filter: brightness(0) invert();
+}
+
+.minimal-pos-button:disabled:hover,
+.minimal-pos-button:disabled:focus-visible,
+.minimal-pos-button-secondary:disabled:hover,
+.minimal-pos-button-secondary:disabled:focus-visible,
+.minimal-pos-icon-button:disabled:hover,
+.minimal-pos-icon-button:disabled:focus-visible {
+	background: #d1d5db;
+	color: #6b7280;
+}
+
+#minimal-pos-open-checkout {
+	display: block;
+	width: 100%;
+	margin-top: 20px;
+}
+
+#minimal-pos-create-order {
+	justify-content: center;
+	padding: 0.9rem;
+	font-size: 0.9rem;
+}
+
+.minimal-pos-totals-actions .minimal-pos-icon-button,
+#minimal-pos-cart-items .minimal-pos-icon-button {
+	width: 16px;
+	height: 16px;
+	font-size: 13px;
+	line-height: 0;
+}
+
+.quantity-controls {
+	display: flex;
+	align-items: center;
+}
+
+/* Product list and product detail */
+.minimal-pos-products {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 0.65rem;
+}
+
+.minimal-pos-products-status {
+	padding: 0.9rem 0.2rem 0.2rem;
+	text-align: center;
+	font-size: 0.75rem;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-product-card {
+	display: grid;
+	grid-template-rows: 124px auto;
+	overflow: hidden;
+	border: 1px solid var(--minimal-pos-border);
+	background: #ffffff;
+}
+
+.minimal-pos-product-image-wrap {
+	border-bottom: 1px solid var(--minimal-pos-border);
+	background: #f3f4f6;
+}
+
+.minimal-pos-product-image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.minimal-pos-product-meta {
+	display: grid;
+	gap: 0.45rem;
+	padding: 0.55rem;
+}
+
+.minimal-pos-product-card h3 {
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.minimal-pos-price {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.minimal-pos-product-actions,
+.minimal-pos-row,
+.minimal-pos-cart-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.minimal-pos-product-actions {
+	align-items: flex-end;
+}
+
+.minimal-pos-detail-layout {
+	display: grid;
+	grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+	gap: 0.85rem;
+}
+
+.minimal-pos-detail-layout img {
+	width: 100%;
+	aspect-ratio: 1;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	object-fit: cover;
+}
+
+.minimal-pos-detail-layout h3 {
+	margin: 0 0 0.35rem;
+	font-size: 0.875rem;
+}
+
+.minimal-pos-detail-layout p {
+	margin: 0;
+	font-size: 0.75rem;
+}
+
+.minimal-pos-detail-variations {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0.65rem 0;
+}
+
+.minimal-pos-detail-variations label {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: #ffffff;
+	font-size: 0.75rem;
+}
+
+/* Cart, selected customer, and summaries */
+#minimal-pos-cart-items,
+#minimal-pos-cart-totals,
+#minimal-pos-selected-customer,
+#minimal-pos-checkout-customer,
+#minimal-pos-customer-results,
+#minimal-pos-order-complete-content {
+	display: grid;
+	gap: 0.55rem;
+}
+
+#minimal-pos-checkout-customer,
+.minimal-pos-selected-customer {
+	margin-bottom: 0.5rem;
+}
+
+.minimal-pos-cart-item,
+.minimal-pos-selected-card,
+.minimal-pos-customer-result,
+.minimal-pos-summary-card {
+	display: grid;
+	gap: 0.4rem;
+	padding: 0.55rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: var(--minimal-pos-panel-muted);
+}
+
+.minimal-pos-selected-card {
+	position: relative;
+}
+
+.minimal-pos-selected-actions {
+	margin-top: 0.15rem;
+}
+
+.minimal-pos-selected-card .minimal-pos-muted {
+	margin: 0;
+}
+
+.minimal-pos-inline-edit {
+	position: absolute;
+	top: 0.4rem;
+	right: 0.4rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-height: 26px;
+	padding: 0.15rem 0.4rem;
+	font-size: 13px;
+	line-height: 1;
+}
+
+.minimal-pos-inline-edit-icon {
+	font-size: 13px;
+	line-height: 1;
+}
+
+.minimal-pos-cart-item-header,
+.minimal-pos-cart-line,
+.minimal-pos-customer-result-head,
+.minimal-pos-dialog-header {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 0.55rem;
+}
+
+.minimal-pos-dialog-header {
+	margin-bottom: 0.5rem;
+}
+
+.minimal-pos-cart-item strong,
+.minimal-pos-selected-card strong,
+.minimal-pos-customer-result strong,
+.minimal-pos-summary-card strong {
+	font-size: 0.75rem;
+}
+
+.minimal-pos-inline-tools {
+	display: grid;
+	gap: 1rem;
+	margin: 0.75rem 0;
+}
+
+.minimal-pos-inline-tool-group {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.minimal-pos-inline-tool-label {
+	margin: 0;
+	font-size: 0.68rem;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-totals-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	font-size: 0.75rem;
+}
+
+.minimal-pos-totals-actions {
+	align-items: center;
+	justify-content: flex-end;
+}
+
+/* Dialogs */
+.minimal-pos-dialog {
+	width: min(820px, calc(100vw - 1rem));
+	padding: 0.75rem;
+	border: 1px solid var(--minimal-pos-border);
+	background: #ffffff;
+	box-shadow: 0 12px 40px rgba(15, 23, 42, 0.6);
+}
+
+.minimal-pos-dialog-wide {
+	width: min(1040px, calc(100vw - 1rem));
+}
+
+.minimal-pos-dialog-compact {
+	width: min(460px, calc(100vw - 1rem));
+}
+
+.minimal-pos-dialog::backdrop {
+	background: rgba(15, 23, 42, 0.24);
+}
+
+.minimal-pos-dialog-header h2 {
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.minimal-pos-stock-confirm-card {
+	gap: 0.75rem;
+	background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
+	border-color: #fdba74;
+}
+
+.minimal-pos-stock-confirm-message {
+	margin: 0;
+	font-size: 0.82rem;
+	font-weight: 500;
+	color: var(--minimal-pos-alert);
+}
+
+.minimal-pos-stock-confirm-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.75rem;
+}
+
+.minimal-pos-stock-confirm-grid strong {
+	display: block;
+	margin-top: 0.2rem;
+	font-size: 1rem;
+}
+
+.minimal-pos-stock-confirm-actions {
+	justify-content: flex-end;
+}
+
+/* Order management */
+.minimal-pos-orders-shell {
+	display: grid;
+	grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+	gap: 0.75rem;
+	min-height: 60vh;
+}
+
+.minimal-pos-orders-list-panel,
+.minimal-pos-order-detail {
+	display: grid;
+	align-content: start;
+	gap: 0.65rem;
+}
+
+.minimal-pos-orders-list {
+	display: grid;
+	align-content: start;
+	gap: 0.55rem;
+	max-height: 58vh;
+	overflow: auto;
+	padding-right: 0.15rem;
+}
+
+.minimal-pos-order-row {
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.55rem;
+	border: 1px solid var(--minimal-pos-border);
+	border-radius: 4px;
+	background: var(--minimal-pos-panel-muted);
+}
+
+.minimal-pos-order-row.is-active {
+	border-color: var(--minimal-pos-focus);
+	box-shadow: inset 0 0 0 1px var(--minimal-pos-focus);
+}
+
+.minimal-pos-order-row-head,
+.minimal-pos-order-row-meta,
+.minimal-pos-order-detail-head,
+.minimal-pos-order-item,
+.minimal-pos-order-item-total,
+.minimal-pos-order-detail-actions {
+	display: flex;
+	align-items: start;
+	justify-content: space-between;
+	gap: 0.45rem;
+}
+
+.minimal-pos-order-row-meta {
+	font-size: 0.72rem;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-order-summary-grid,
+.minimal-pos-order-customer-grid,
+.minimal-pos-order-items {
+	display: grid;
+	gap: 0.45rem;
+}
+
+.minimal-pos-order-summary-grid,
+.minimal-pos-order-customer-grid {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.minimal-pos-order-item {
+	padding-top: 0.45rem;
+	border-top: 1px solid var(--minimal-pos-border);
+}
+
+.minimal-pos-order-item:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.minimal-pos-order-item-total {
+	flex: 0 0 auto;
+	min-width: 90px;
+}
+
+/* Utility text and focus states */
+.minimal-pos-result-meta,
+.minimal-pos-muted {
+	font-size: 0.72rem;
+	color: var(--minimal-pos-muted);
+}
+
+.minimal-pos-error {
+	color: var(--minimal-pos-alert);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+	outline: 2px solid var(--minimal-pos-focus);
+	outline-offset: 1px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+	.minimal-pos-shell {
+		grid-template-columns: 200px minmax(0, 1fr);
+	}
+
+	.minimal-pos-cart-panel {
+		grid-column: 1 / -1;
+	}
+
+	.minimal-pos-cart {
+		position: static;
+	}
+}
+
+@media (max-width: 800px) {
+
+	.minimal-pos-header,
+	.minimal-pos-shell {
+		padding: 0.625rem;
+	}
+
+	.minimal-pos-toolbar,
+	.minimal-pos-shell,
+	.minimal-pos-form-grid,
+	.minimal-pos-detail-layout,
+	.minimal-pos-inline-form,
+	.minimal-pos-orders-shell,
+	.minimal-pos-order-summary-grid,
+	.minimal-pos-order-customer-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.minimal-pos-sidebar,
+	.minimal-pos-main,
+	.minimal-pos-cart-panel {
+		grid-column: 1 / -1;
+	}
+}
