@@ -46,9 +46,41 @@ msgstr ""
 "Pole ACF relationship, post object, taxonomy a user se dynamicky načítají z "
 "propojených záznamů. Není nutné znovu ukládat produkty."
 
+#: includes/class-settings.php:293
+msgid "Attach receipt to email"
+msgstr "Přiložit účtenku k e-mailu"
+
+#: includes/class-settings.php:295
+msgid "Attach the LightPOS receipt as an HTML file to receipt emails."
+msgstr "Připojit účtenku LightPOS jako soubor HTML k e-mailům s účtenkou."
+
 #: includes/class-assets.php:105 templates/pos/product-card.php:21
 msgid "Add"
 msgstr "Přidat"
+
+#: templates/pos/cart.php:94
+msgid "Add product"
+msgstr "Přidat produkt"
+
+#: templates/pos/cart.php:25 templates/pos/cart.php:88
+msgid "Custom product"
+msgstr "Vlastní produkt"
+
+#: templates/pos/cart.php:91
+msgid "Product title"
+msgstr "Název produktu"
+
+#: templates/pos/cart.php:92
+msgid "Price incl. VAT"
+msgstr "Cena vč. DPH"
+
+#: templates/pos/cart.php:93
+msgid "VAT rate"
+msgstr "Sazba DPH"
+
+#: includes/class-rest-controller.php:410
+msgid "No VAT rate"
+msgstr "Bez DPH"
 
 #: includes/class-settings.php:318
 msgid "Add customer field"
@@ -66,7 +98,7 @@ msgstr "Přidat poplatek"
 msgid "Add shipping"
 msgstr "Přidat dopravu"
 
-#: includes/class-assets.php:126
+#: includes/class-assets.php:126 includes/class-assets.php:157
 msgid "Add to cart"
 msgstr "Přidat do košíku"
 
@@ -133,7 +165,7 @@ msgstr "Automaticky rozpoznat"
 
 #: includes/class-assets.php:127
 msgid "Available stock"
-msgstr "Dostupné množství"
+msgstr "Skladem"
 
 #: includes/class-checkout-service.php:83
 msgid "Bank transfer"
@@ -208,8 +240,8 @@ msgid "Cancelled from Minimal POS."
 msgstr "Zrušeno z Minimal POS."
 
 #: includes/class-checkout-service.php:82
-msgid "Card terminal"
-msgstr "Platební terminál"
+msgid "Card"
+msgstr "Kartou"
 
 #: templates/pos/cart.php:12
 msgid "Cart"
@@ -288,7 +320,11 @@ msgstr "Měna"
 
 #: includes/class-settings.php:260
 msgid "Currency adapter"
-msgstr "Adaptér měny"
+msgstr "Zdroj cen a měny"
+
+#: includes/class-settings.php:270
+msgid "Choose where LightPOS reads product prices and the currency used in the POS. Select the multi-currency plugin used on this site, or leave Auto detect selected."
+msgstr "Vyberte, odkud má LightPOS načítat ceny produktů a měnu použitou v pokladně. Pokud web používá doplněk pro více měn, vyberte jej zde; jinak ponechte možnost Automaticky rozpoznat."
 
 #: includes/class-assets.php:122 includes/class-assets.php:163
 #: templates/pos/customer-form.php:14
@@ -307,6 +343,10 @@ msgstr "Zákazník nebyl nalezen."
 msgid "Customer selected."
 msgstr "Zákazník byl vybrán."
 
+#: includes/class-assets.php
+msgid "Customer saved."
+msgstr "Zákazník byl uložen."
+
 #: templates/pos/customer-search.php:12
 msgid "Customers"
 msgstr "Zákazníci"
@@ -322,6 +362,10 @@ msgstr "Výchozí měna POS"
 #: includes/class-settings.php:238
 msgid "Default stock filter"
 msgstr "Výchozí skladový filtr"
+
+#: includes/class-settings.php:261
+msgid "Choose which filter dropdowns cashiers can use in the POS product list."
+msgstr "Vyberte, které rozbalovací filtry mohou pokladní používat v seznamu produktů POS."
 
 #: includes/class-settings.php:287
 msgid "Disabled POS languages"
@@ -373,7 +417,7 @@ msgstr "Povolit POS"
 
 #: includes/class-settings.php:227
 msgid "Enable the POS route and API."
-msgstr "Povolit POS cestu a API."
+msgstr "Zapnout pokladnu LightPOS na adrese a její rozhraní API."
 
 #: templates/pos/cart.php:34
 msgid "Excl. VAT"
@@ -463,6 +507,18 @@ msgstr "Jazyk"
 msgid "Invoice sent."
 msgstr "Faktura byla odeslána."
 
+#: templates/pos/checkout.php
+msgid "Přijatá hotovost"
+msgstr "Přijatá hotovost"
+
+#: includes/class-assets.php
+msgid "K vrácení"
+msgstr "K vrácení"
+
+#: includes/class-assets.php
+msgid "Zbývá doplatit"
+msgstr "Zbývá doplatit"
+
 #: includes/class-assets.php:139
 msgid ""
 "Invoice was not sent automatically. Use the field below to send it now or "
@@ -470,6 +526,14 @@ msgid ""
 msgstr ""
 "Faktura nebyla odeslána automaticky. Pomocí pole níže ji můžete odeslat nyní "
 "nebo později znovu."
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Plugin pro PDF faktury není aktivní."
+msgstr "Plugin pro PDF faktury není aktivní."
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Faktura zatím nebyla vygenerována."
+msgstr "Faktura zatím nebyla vygenerována."
 
 #: includes/class-assets.php:138
 #, php-format
@@ -662,6 +726,10 @@ msgstr "POS je momentálně vypnutý."
 msgid "POS order not found."
 msgstr "POS objednávka nebyla nalezena."
 
+#: includes/class-settings.php:296
+msgid "PDF invoices are configured separately. A third-party plugin, such as WooCommerce PDF Invoices & Packing Slips, can be set up to attach a PDF invoice to the LightPOS Receipt email."
+msgstr "Faktury PDF se nastavují samostatně. Plugin třetí strany, například WooCommerce PDF Invoices & Packing Slips, lze nastavit tak, aby k e-mailu LightPOS Receipt připojoval fakturu PDF."
+
 #: templates/pos/orders.php:12
 msgid "POS orders"
 msgstr "POS objednávky"
@@ -739,8 +807,8 @@ msgid "Refund amount"
 msgstr "Částka refundace"
 
 #: includes/class-assets.php:145
-msgid "Refund order"
-msgstr "Refundovat objednávku"
+msgid "Refund part of order"
+msgstr "Refundovat část objednávky"
 
 #: includes/class-assets.php:147
 msgid "Refund reason"
@@ -882,6 +950,9 @@ msgstr "Doručovací jméno"
 msgid "Shipping label"
 msgstr "Název dopravy"
 
+msgid "Shipping amount (incl. VAT)"
+msgstr "Částka dopravy s DPH"
+
 #: templates/pos/customer-form.php:51
 msgid "Shipping last name"
 msgstr "Doručovací příjmení"
@@ -937,7 +1008,7 @@ msgstr "Děkujeme za váš nákup"
 #: templates/emails/minimal-pos-receipt.php:12
 #: templates/emails/plain/minimal-pos-receipt.php:11
 msgid "Thank you for your purchase. Here is your POS receipt."
-msgstr "Děkujeme za váš nákup. Zde je vaše účtenka z POS."
+msgstr "Děkujeme za váš nákup. Zde je vaše faktura."
 
 #: includes/class-checkout-service.php:117
 msgid "The cart is empty."
@@ -973,10 +1044,8 @@ msgid "Unable to reload the POS order."
 msgstr "Nepodařilo se znovu načíst POS objednávku."
 
 #: includes/class-assets.php:140
-msgid "Use the field below to send or resend the invoice for this POS order."
-msgstr ""
-"Pomocí pole níže odešlete nebo znovu odešlete fakturu pro tuto POS "
-"objednávku."
+msgid "Use the field below to send the invoice for this order."
+msgstr "Pomocí pole níže odešlete fakturu pro tuto objednávku."
 
 #: includes/class-settings.php:308
 msgid "User meta key"
@@ -1064,6 +1133,14 @@ msgstr "Vybrat logo účtenky"
 msgid "Print receipt"
 msgstr "Vytisknout účtenku"
 
+#: includes/class-assets.php
+msgid "Print invoice"
+msgstr "Tisk faktury"
+
+#: includes/class-assets.php
+msgid "Invoice"
+msgstr "Faktura"
+
 #: includes/class-assets.php:179 templates/receipt.php:222
 msgid "Receipt"
 msgstr "Účtenka"
@@ -1130,10 +1207,6 @@ msgstr "Přidat do košíku i přesto?"
 msgid "Stock warning"
 msgstr "Upozornění na sklad"
 
-#: includes/class-assets.php:157
-msgid "Add to cart"
-msgstr "Přidat do košíku"
-
 #: templates/pos/stock-confirm.php:12
 msgid "Requested quantity"
 msgstr "Požadované množství"
@@ -1166,3 +1239,224 @@ msgstr "Použít toto logo"
 #: templates/receipt.php:352
 msgid "This receipt uses the current browser print dialog."
 msgstr "Tato účtenka používá aktuální dialog tisku prohlížeče."
+
+msgid "Refund quantity"
+msgstr "Refundované množství"
+
+msgid "Enter the quantities and refund amounts including VAT. Amounts are calculated from the selected quantity and can be adjusted."
+msgstr "Zadejte refundované množství a částky refundace s DPH. Částky se vypočítají podle vybraného množství a lze je upravit."
+
+msgid "Choose products and quantities to refund."
+msgstr "Vyberte produkty a množství k refundaci."
+
+msgid "Create refund"
+msgstr "Vytvořit refundaci"
+
+msgid "Refund amount (incl. VAT)"
+msgstr "Částka refundace s DPH"
+
+msgid "%s pcs."
+msgstr "%s ks."
+
+msgid "Order actions"
+msgstr "Akce objednávky"
+
+msgid "Restock returned items"
+msgstr "Vrátit vrácené položky na sklad"
+
+msgid "Invalid refund quantities."
+msgstr "Neplatné refundované množství."
+
+msgid "Refund amount exceeds the selected item quantity."
+msgstr "Částka refundace přesahuje vybrané množství položky."
+
+msgid "Refund quantity exceeds the remaining item quantity."
+msgstr "Refundované množství přesahuje zbývající množství položky."
+
+msgid "Enter the returned quantities before choosing to restock."
+msgstr "Před vrácením na sklad zadejte množství vrácených položek."
+
+#: includes/class-assets.php:131 templates/pos/product-card.php:21
+msgid "Variants"
+msgstr "varianty"
+
+#: includes/class-settings.php:259
+msgid "Visible product filters"
+msgstr "Zobrazené filtry produktů"
+
+#. %s is a coupon code.
+#: includes/class-assets.php:125
+#, php-format
+msgid "Coupon %s applied."
+msgstr "Kupón %s byl uplatněn."
+
+#: includes/class-cart-service.php:791
+msgid "The discount code could not be applied."
+msgstr "Slevový kód nebylo možné uplatnit."
+
+#: templates/pos/product-grid.php:27
+msgid "Product view"
+msgstr "Zobrazení produktů"
+
+#: templates/pos/product-grid.php:28
+msgid "Grid view"
+msgstr "Mřížka"
+
+#: templates/pos/product-grid.php:29
+msgid "List view"
+msgstr "Seznam"
+
+#: templates/pos/filters.php:87
+msgid "Reset filters"
+msgstr "Resetovat filtry"
+
+#: templates/pos/cart.php
+msgid "Storno"
+msgstr "Storno"
+
+#: templates/pos/settings.php
+msgid "Uložit"
+msgstr "Uložit"
+
+#: includes/class-assets.php:124
+msgid "Cancel the current sale and clear the cart?"
+msgstr "Opravdu chcete stornovat aktuální prodej a vyprázdnit košík?"
+
+#: includes/class-assets.php:125
+msgid "Sale cancelled."
+msgstr "Prodej byl stornován."
+
+#: includes/class-assets.php:120
+msgid "No products found. Try changing your search or filters."
+msgstr "Nenalezeny žádné produkty. Zkuste změnit vyhledávání nebo filtry."
+
+#. %s is a product name.
+#: includes/class-assets.php:138 templates/pos/product-card.php:14
+#, php-format
+msgid "Add %s to cart"
+msgstr "Přidat %s do košíku"
+
+#. %s is a product name.
+#: includes/class-assets.php:135 templates/pos/product-card.php:14
+#, php-format
+msgid "Choose options for %s"
+msgstr "Vybrat možnosti produktu %s"
+
+#. The first %s is a product name and the second %s is its current cart quantity.
+#: includes/class-assets.php:148
+#, php-format
+msgid "Current quantity for %s: %s"
+msgstr "Aktuální množství produktu %s: %s"
+
+#. %s is a product name.
+#: includes/class-assets.php:146
+#, php-format
+msgid "Decrease quantity for %s"
+msgstr "Snížit množství produktu %s"
+
+#. %s is a product name.
+#: includes/class-assets.php:150
+#, php-format
+msgid "Increase quantity for %s"
+msgstr "Zvýšit množství produktu %s"
+
+#. %s is the number of items in the cart.
+#: includes/class-assets.php:141 templates/pos/cart.php:14
+#, php-format
+msgid "Items in cart: %s"
+msgstr "Položky v košíku: %s"
+
+#: includes/class-assets.php:168
+msgid "No customers found."
+msgstr "Nebyli nalezeni žádní zákazníci."
+
+#. %s is an order number.
+#: includes/class-assets.php:196
+#, php-format
+msgid "Open order %s"
+msgstr "Otevřít objednávku %s"
+
+#: includes/class-assets.php:173 templates/pos/product-card.php:27
+msgid "Price is not set for this product."
+msgstr "Cena tohoto produktu není nastavena."
+
+#. %s is the number of products currently shown.
+#: includes/class-assets.php:122 templates/pos/product-grid.php:16
+#, php-format
+msgid "%s product"
+msgid_plural "%s products"
+msgstr[0] "%s produkt"
+msgstr[1] "%s produkty"
+msgstr[2] "%s produktů"
+
+#. %s is a product name.
+#: includes/class-assets.php:144
+#, php-format
+msgid "Remove %s"
+msgstr "Odebrat %s"
+
+#. %s is a customer name.
+#: includes/class-assets.php:170
+#, php-format
+msgid "Select %s"
+msgstr "Vybrat %s"
+
+#: templates/pos/product-grid.php:33
+msgid "Tiles per row"
+msgstr "Dlaždic na řádek"
+
+#: templates/pos/customer-form.php
+msgid "Account email"
+msgstr "E-mail účtu"
+
+#: templates/pos/customer-form.php
+msgid "First name"
+msgstr "Jméno"
+
+#: templates/pos/customer-form.php
+msgid "Last name"
+msgstr "Příjmení"
+
+#: templates/pos/customer-form.php
+msgid "Company"
+msgstr "Společnost"
+
+#: templates/pos/customer-form.php
+msgid "Phone"
+msgstr "Telefon"
+
+#: templates/pos/customer-form.php
+msgid "Address 1"
+msgstr "Adresa 1"
+
+#: templates/pos/customer-form.php
+msgid "Address 2"
+msgstr "Adresa 2"
+
+#: templates/pos/customer-form.php
+msgid "City"
+msgstr "Město"
+
+#: templates/pos/customer-form.php
+msgid "Postcode"
+msgstr "PSČ"
+
+#: templates/pos/customer-form.php
+msgid "Country"
+msgstr "Země"
+
+#: templates/pos/customer-form.php
+msgid "State / County"
+msgstr "Kraj / stát"
+
+#: includes/class-assets.php
+msgid "Load more orders"
+msgstr "Načíst další objednávky"
+
+#: includes/class-assets.php
+msgid "Uložit a vybrat zákazníka"
+msgstr "Uložit a vybrat zákazníka"
+
+#: includes/class-assets.php
+msgid "Zákazník uložen a vybrán."
+msgstr "Zákazník uložen a vybrán."

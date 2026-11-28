@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: LightPOS - Point of Sale (POS) for WooCommerce
+ * Plugin Name: LightPOS - Pokladní systém (POS) pro WooCommerce
  * Plugin URI: https://github.com/marianssen/LightPOS---Point-of-Sale-POS-plugin-for-WooCommerce
- * Description: A lightweight, customizable WooCommerce POS with a server-rendered frontend and unbundled JavaScript.
- * Version: 0.1.6
+ * Description: Přizpůsobitelný pokladní systém WooCommerce s EET 2.0, účtenkami, fakturami a rychlým pokladním rozhraním.
+ * Version: 0.1.57
  * Author: Marián Rehák
  * Author URI: https://marianrehak.com
  * License: GPLv2 or later
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'MINIMAL_POS_FILE', __FILE__ );
 define( 'MINIMAL_POS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MINIMAL_POS_URL', plugin_dir_url( __FILE__ ) );
-define( 'MINIMAL_POS_VERSION', '0.1.6' );
+define( 'MINIMAL_POS_VERSION', '0.1.57' );
 
 /**
  * Autoload LightPOS classes.
@@ -49,7 +49,13 @@ function minimal_pos_autoload( string $class ): void {
 		'Minimal_POS_Email_Service'             => MINIMAL_POS_PATH . 'includes/class-email-service.php',
 		'Minimal_POS_REST_Controller'           => MINIMAL_POS_PATH . 'includes/class-rest-controller.php',
 		'Minimal_POS_Currency_Manager'          => MINIMAL_POS_PATH . 'includes/class-currency-manager.php',
+		'Minimal_POS_Profiler'                  => MINIMAL_POS_PATH . 'includes/class-profiler.php',
+		'Minimal_POS_Tax_Location'              => MINIMAL_POS_PATH . 'includes/class-tax-location.php',
+		'Minimal_POS_Payment_Labels'            => MINIMAL_POS_PATH . 'includes/class-payment-labels.php',
+		'Minimal_POS_Tax_Guard'                 => MINIMAL_POS_PATH . 'includes/class-tax-guard.php',
+		'Minimal_POS_Tax_Guard_Exception'       => MINIMAL_POS_PATH . 'includes/class-tax-guard.php',
 		'Minimal_POS_WCMS_Stock_Integration'    => MINIMAL_POS_PATH . 'includes/integrations/class-wcms-stock-integration.php',
+		'Minimal_POS_WCPDF_Invoice_Integration' => MINIMAL_POS_PATH . 'includes/integrations/class-wcpdf-invoice-integration.php',
 		'Minimal_POS_Currency_Adapter'          => MINIMAL_POS_PATH . 'includes/interfaces/interface-currency-adapter.php',
 		'Minimal_POS_Default_Currency_Adapter'  => MINIMAL_POS_PATH . 'includes/currency/class-default-currency-adapter.php',
 		'Minimal_POS_CURCY_Currency_Adapter'    => MINIMAL_POS_PATH . 'includes/currency/class-curcy-currency-adapter.php',

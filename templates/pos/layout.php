@@ -28,6 +28,7 @@ $minimal_pos_current_interface_locale = (string) ( $minimal_pos_args['current_in
 <body <?php body_class( 'minimal-pos-page' ); ?>>
 <?php wp_body_open(); ?>
 <div class="minimal-pos-app">
+	<a class="minimal-pos-skip-link" href="#minimal-pos-products-panel"><?php esc_html_e( 'Skip to products', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></a>
 	<?php
 	$minimal_pos_loader->render(
 		'pos/header.php',
@@ -39,13 +40,19 @@ $minimal_pos_current_interface_locale = (string) ( $minimal_pos_args['current_in
 	);
 	?>
 	<div class="minimal-pos-shell">
-		<aside class="minimal-pos-sidebar">
-			<?php $minimal_pos_loader->render( 'pos/filters.php', [ 'filters' => $minimal_pos_filters ] ); ?>
-		</aside>
 		<main class="minimal-pos-main">
-			<?php $minimal_pos_loader->render( 'pos/product-grid.php', [ 'initial_products' => $minimal_pos_initial_products ] ); ?>
+			<?php
+			$minimal_pos_loader->render(
+				'pos/product-grid.php',
+				[
+					'initial_products'   => $minimal_pos_initial_products,
+					'filters'            => $minimal_pos_filters,
+					'search_placeholder' => (string) ( $minimal_pos_args['search_placeholder'] ?? '' ),
+				]
+			);
+			?>
 		</main>
-		<aside class="minimal-pos-cart-panel">
+		<aside class="minimal-pos-cart-panel" aria-labelledby="minimal-pos-cart-heading">
 			<?php $minimal_pos_loader->render( 'pos/cart.php', [ 'cart' => $minimal_pos_cart ] ); ?>
 		</aside>
 	</div>
@@ -77,7 +84,8 @@ $minimal_pos_current_interface_locale = (string) ( $minimal_pos_args['current_in
 	);
 	?>
 </div>
-<div class="screen-reader-text" aria-live="polite" id="minimal-pos-live-region"></div>
+<script id="minimal-pos-initial-state" type="application/json"><?php echo wp_json_encode( [ 'cart' => $minimal_pos_cart, 'products' => $minimal_pos_initial_products ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+<div class="minimal-pos-notice" role="status" aria-live="polite" aria-atomic="true" id="minimal-pos-live-region" hidden></div>
 <?php wp_footer(); ?>
 </body>
 </html>

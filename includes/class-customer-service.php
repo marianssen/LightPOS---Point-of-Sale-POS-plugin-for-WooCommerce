@@ -20,6 +20,13 @@ class Minimal_POS_Customer_Service {
 	private Minimal_POS_Settings $settings;
 
 	/**
+	 * Request-local cache of configured custom meta keys.
+	 *
+	 * @var string[]|null
+	 */
+	private ?array $custom_meta_keys = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Minimal_POS_Settings $settings Settings.
@@ -46,7 +53,8 @@ class Minimal_POS_Customer_Service {
 					'search'         => '*' . esc_attr( $search ) . '*',
 					'search_columns' => [ 'user_email', 'user_login', 'display_name' ],
 					'fields'         => 'ID',
-					'role__in'       => [ 'customer', 'subscriber', 'minimal_pos_cashier', 'shop_manager' ],
+					'role__in'       => [ 'customer', 'subscriber' ],
+					'count_total'    => false,
 				]
 			);
 
@@ -61,6 +69,7 @@ class Minimal_POS_Customer_Service {
 					'orderby'  => 'registered',
 					'order'    => 'DESC',
 					'role__in' => [ 'customer', 'subscriber' ],
+					'count_total' => false,
 				]
 			);
 
@@ -70,6 +79,12 @@ class Minimal_POS_Customer_Service {
 		$offset   = max( 0, ( $page - 1 ) * $per_page );
 		$slice    = array_slice( $ids, $offset, $per_page );
 		$customers = [];
+
+		// Prime users + all their meta in two queries instead of several per customer
+		// (get_user_by, WC_Customer read and custom-meta lookups all hit the cache).
+		if ( $slice ) {
+			cache_users( $slice );
+		}
 
 		foreach ( $slice as $user_id ) {
 			$customers[] = $this->get_customer( $user_id );
@@ -90,13 +105,18 @@ class Minimal_POS_Customer_Service {
 	 * @return array<string,mixed>|null
 	 */
 	public function get_customer( int $customer_id ): ?array {
+		$user = get_user_by( 'id', $customer_id );
+
+		if ( ! $this->is_pos_customer( $user ) ) {
+			return null;
+		}
+
 		$customer = new WC_Customer( $customer_id );
 
 		if ( ! $customer->get_id() ) {
 			return null;
 		}
 
-		$user = get_user_by( 'id', $customer_id );
 		$custom_meta = $this->get_customer_custom_meta_values( $customer_id );
 
 		return [
@@ -151,6 +171,8 @@ class Minimal_POS_Customer_Service {
 			throw new InvalidArgumentException( esc_html__( 'A customer with this email already exists.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
+		$this->suspend_remote_user_sync();
+
 		$username = $this->generate_username_from_email( $email );
 		$user_id  = wp_insert_user(
 			[
@@ -179,7 +201,7 @@ class Minimal_POS_Customer_Service {
 	public function update_customer( int $customer_id, array $data ): array {
 		$user = get_user_by( 'id', $customer_id );
 
-		if ( ! $user instanceof WP_User ) {
+		if ( ! $this->is_pos_customer( $user ) ) {
 			throw new InvalidArgumentException( esc_html__( 'Customer not found.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
@@ -193,8 +215,67 @@ class Minimal_POS_Customer_Service {
 			}
 		}
 
+		$this->suspend_remote_user_sync();
 		$this->persist_customer_data( $customer_id, $data );
 		return $this->get_customer( $customer_id );
+	}
+
+	/**
+	 * Keep WP Remote Users Sync out of POS customer saves.
+	 *
+	 * That plugin pushes every user create/update/meta change to remote sites and
+	 * waits for a security token on each (1 s timeout + 5 s retry), which made POS
+	 * customer saves take ~6 s. POS customers do not need to be synced, so its
+	 * listeners are detached for the rest of this (POS-only) REST request.
+	 *
+	 * Disable with: add_filter( 'minimal_pos_skip_remote_user_sync', '__return_false' );
+	 *
+	 * @return void
+	 */
+	private function suspend_remote_user_sync(): void {
+		global $wp_filter;
+
+		if ( ! class_exists( 'Wprus_Api_Abstract', false ) || ! apply_filters( 'minimal_pos_skip_remote_user_sync', true ) ) {
+			return;
+		}
+
+		$hooks = [
+			'user_register',
+			'profile_update',
+			'wp_update_user',
+			'set_user_role',
+			'add_user_role',
+			'remove_user_role',
+			'wp_set_password',
+			'update_user_metadata',
+			'add_user_metadata',
+			'delete_user_metadata',
+			'shutdown',
+		];
+
+		foreach ( $hooks as $hook ) {
+			if ( empty( $wp_filter[ $hook ] ) || ! $wp_filter[ $hook ] instanceof WP_Hook ) {
+				continue;
+			}
+
+			foreach ( $wp_filter[ $hook ]->callbacks as $priority => $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					$function = $callback['function'] ?? null;
+
+					if ( ! is_array( $function ) || ! $function[0] instanceof Wprus_Api_Abstract ) {
+						continue;
+					}
+
+					// On shutdown only drop the outgoing notifications; leave its
+					// unrelated housekeeping (async login/logout queue) alone.
+					if ( 'shutdown' === $hook && 'notify_remote' !== $function[1] ) {
+						continue;
+					}
+
+					remove_filter( $hook, $function, $priority );
+				}
+			}
+		}
 	}
 
 	/**
@@ -226,7 +307,8 @@ class Minimal_POS_Customer_Service {
 		foreach ( $billing_map as $field ) {
 			$method = 'set_billing_' . $field;
 			if ( method_exists( $customer, $method ) && array_key_exists( $field, $billing ) ) {
-				$customer->{$method}( $this->sanitize_customer_field_value( $field, $billing[ $field ] ) );
+				// Country is set before state in the map, so the region is resolved against the new country.
+				$customer->{$method}( 'state' === $field ? self::normalize_state( (string) $customer->get_billing_country(), $billing[ $field ] ) : $this->sanitize_customer_field_value( $field, $billing[ $field ] ) );
 			}
 		}
 
@@ -245,35 +327,72 @@ class Minimal_POS_Customer_Service {
 		foreach ( $shipping_map as $field ) {
 			$method = 'set_shipping_' . $field;
 			if ( method_exists( $customer, $method ) && array_key_exists( $field, $shipping ) ) {
-				$customer->{$method}( sanitize_text_field( (string) $shipping[ $field ] ) );
+				if ( 'country' === $field ) {
+					$customer->{$method}( self::normalize_country( $shipping[ $field ] ) );
+				} elseif ( 'state' === $field ) {
+					$customer->{$method}( self::normalize_state( (string) $customer->get_shipping_country(), $shipping[ $field ] ) );
+				} else {
+					$customer->{$method}( sanitize_text_field( (string) $shipping[ $field ] ) );
+				}
 			}
 		}
 
-		$customer->save();
+		// WC_Customer::save() always runs wp_update_user(), which fires profile_update and
+		// every listener on it (analytics lookup, Wordfence, Remote Users Sync, ...). Skip it
+		// when the core/billing/shipping fields did not actually change.
+		if ( $customer->get_changes() ) {
+			$customer->save();
+		}
 
 		$custom_meta = is_array( $data['custom_meta'] ?? null ) ? $data['custom_meta'] : [];
-		$ic    = sanitize_text_field( (string) ( $billing['ic'] ?? '' ) );
-		$dic   = sanitize_text_field( (string) ( $billing['dic'] ?? '' ) );
-		$icdph = sanitize_text_field( (string) ( $custom_meta['billing_dic_dph'] ?? $billing['icdph'] ?? '' ) );
 
-		update_user_meta( $customer_id, 'billing_ic', $ic );
-		update_user_meta( $customer_id, 'billing_dic', $dic );
-		update_user_meta( $customer_id, 'billing_dic_dph', $icdph );
+		// IČ/DIČ/IČ DPH are configurable custom fields (billing_ic, billing_dic,
+		// billing_dic_dph) and the POS form submits them under `custom_meta`. Prefer that
+		// value, fall back to the legacy `billing[ic|dic|icdph]` keys, and never overwrite
+		// a stored value when the request did not send the field at all.
+		$legacy = [
+			'billing_ic'      => 'ic',
+			'billing_dic'     => 'dic',
+			'billing_dic_dph' => 'icdph',
+		];
 
-		foreach ( $this->get_customer_custom_meta_keys() as $meta_key ) {
-			$value = sanitize_text_field( (string) ( $custom_meta[ $meta_key ] ?? '' ) );
+		$resolved = [];
 
-			if ( 'billing_ic' === $meta_key ) {
-				$value = $ic;
-			} elseif ( 'billing_dic' === $meta_key ) {
-				$value = $dic;
-			} elseif ( 'billing_dic_dph' === $meta_key ) {
-				$value = $icdph;
+		foreach ( $legacy as $meta_key => $billing_key ) {
+			if ( array_key_exists( $meta_key, $custom_meta ) ) {
+				$resolved[ $meta_key ] = sanitize_text_field( (string) $custom_meta[ $meta_key ] );
+			} elseif ( array_key_exists( $billing_key, $billing ) ) {
+				$resolved[ $meta_key ] = sanitize_text_field( (string) $billing[ $billing_key ] );
 			}
+		}
 
+		foreach ( $resolved as $meta_key => $value ) {
 			update_user_meta( $customer_id, $meta_key, $value );
 		}
 
+		foreach ( $this->get_customer_custom_meta_keys() as $meta_key ) {
+			if ( isset( $resolved[ $meta_key ] ) || ! array_key_exists( $meta_key, $custom_meta ) ) {
+				continue;
+			}
+
+			update_user_meta( $customer_id, $meta_key, sanitize_text_field( (string) $custom_meta[ $meta_key ] ) );
+		}
+	}
+
+	/**
+	 * Whether a user is an eligible POS customer record.
+	 *
+	 * POS customer management must not expose or mutate staff accounts.
+	 *
+	 * @param WP_User|false $user WordPress user object.
+	 * @return bool
+	 */
+	private function is_pos_customer( $user ): bool {
+		if ( ! $user instanceof WP_User ) {
+			return false;
+		}
+
+		return (bool) array_intersect( [ 'customer', 'subscriber' ], (array) $user->roles );
 	}
 
 	/**
@@ -288,7 +407,142 @@ class Minimal_POS_Customer_Service {
 			return sanitize_email( (string) $value );
 		}
 
+		if ( 'country' === $field ) {
+			return self::normalize_country( $value );
+		}
+
 		return sanitize_text_field( (string) $value );
+	}
+
+	/**
+	 * Map a POS customer (user) meta key to the order meta key used for it.
+	 *
+	 * @param string $meta_key Customer (user) meta key.
+	 * @return string
+	 */
+	public static function get_order_meta_key( string $meta_key ): string {
+		$meta_key = sanitize_key( $meta_key );
+
+		if ( '' === $meta_key || '_' === $meta_key[0] ) {
+			return $meta_key;
+		}
+
+		// Same rule as WC_Checkout::create_order(): billing_/shipping_ fields
+		// without a native order setter are stored on the order with a leading
+		// underscore (user meta billing_ic -> order meta _billing_ic). That is
+		// where WooCommerce, WPify Woo and invoice plugins read them.
+		return preg_match( '/^(billing|shipping)_/', $meta_key ) ? '_' . $meta_key : $meta_key;
+	}
+
+	/**
+	 * Read a customer field from an order, falling back to the unprefixed key
+	 * that LightPOS stored before order keys followed the WooCommerce convention.
+	 *
+	 * @param WC_Order $order    Order.
+	 * @param string   $meta_key Customer (user) meta key.
+	 * @return string
+	 */
+	public static function get_order_customer_meta( WC_Order $order, string $meta_key ): string {
+		$order_key = self::get_order_meta_key( $meta_key );
+		$value     = (string) $order->get_meta( $order_key, true );
+
+		if ( '' === $value && $order_key !== $meta_key ) {
+			$value = (string) $order->get_meta( $meta_key, true );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Write a customer field to an order under its WooCommerce order meta key
+	 * and drop the legacy unprefixed copy.
+	 *
+	 * @param WC_Order $order    Order.
+	 * @param string   $meta_key Customer (user) meta key.
+	 * @param string   $value    Value.
+	 * @return void
+	 */
+	public static function set_order_customer_meta( WC_Order $order, string $meta_key, string $value ): void {
+		$order_key = self::get_order_meta_key( $meta_key );
+
+		if ( '' === $order_key ) {
+			return;
+		}
+
+		$order->update_meta_data( $order_key, $value );
+
+		if ( $order_key !== $meta_key && $order->meta_exists( $meta_key ) ) {
+			$order->delete_meta_data( $meta_key );
+		}
+	}
+
+	/**
+	 * Normalize a region to the WooCommerce state code for its country.
+	 *
+	 * Accepts a code or a region name (values typed into the old free-text
+	 * field). Countries without a WooCommerce region list, and unrecognised
+	 * values, are kept as entered.
+	 *
+	 * @param string $country ISO country code.
+	 * @param mixed  $value Raw value.
+	 * @return string
+	 */
+	public static function normalize_state( string $country, $value ): string {
+		$value = trim( sanitize_text_field( (string) $value ) );
+
+		if ( '' === $value || '' === $country || ! function_exists( 'WC' ) || ! WC()->countries ) {
+			return $value;
+		}
+
+		$states = WC()->countries->get_states( $country );
+		if ( ! is_array( $states ) || ! $states ) {
+			return $value;
+		}
+
+		$code = strtoupper( $value );
+		if ( isset( $states[ $code ] ) ) {
+			return $code;
+		}
+
+		$needle = mb_strtolower( $value );
+		foreach ( $states as $state_code => $name ) {
+			if ( mb_strtolower( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ) ) === $needle ) {
+				return (string) $state_code;
+			}
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Normalize a country value to the ISO code WooCommerce expects (see normalize_state() for regions).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function normalize_country( $value ): string {
+		$value = trim( sanitize_text_field( (string) $value ) );
+
+		if ( '' === $value || ! function_exists( 'WC' ) || ! WC()->countries ) {
+			return $value;
+		}
+
+		$countries = (array) WC()->countries->get_countries();
+		$code      = strtoupper( $value );
+
+		if ( isset( $countries[ $code ] ) ) {
+			return $code;
+		}
+
+		$needle = mb_strtolower( $value );
+
+		foreach ( $countries as $country_code => $name ) {
+			if ( mb_strtolower( html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ) ) === $needle ) {
+				return (string) $country_code;
+			}
+		}
+
+		return $value;
 	}
 
 	/**
@@ -355,6 +609,10 @@ class Minimal_POS_Customer_Service {
 	 * @return string[]
 	 */
 	private function get_customer_custom_meta_keys(): array {
+		if ( null !== $this->custom_meta_keys ) {
+			return $this->custom_meta_keys;
+		}
+
 		$fields = $this->settings->get_customer_meta_fields( false );
 		$keys   = [];
 
@@ -366,7 +624,9 @@ class Minimal_POS_Customer_Service {
 			$keys[] = sanitize_key( (string) $field['meta_key'] );
 		}
 
-		return array_values( array_unique( array_filter( $keys ) ) );
+		$this->custom_meta_keys = array_values( array_unique( array_filter( $keys ) ) );
+
+		return $this->custom_meta_keys;
 	}
 
 	/**

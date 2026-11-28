@@ -52,4 +52,24 @@ class Minimal_POS_Email_Service {
 
 		return false;
 	}
+
+	/**
+	 * Send WooCommerce's standard administrator cancellation notice.
+	 *
+	 * WooCommerce only connects this email to its processing and on-hold
+	 * cancellation transitions. LightPOS also has its own completed status, so
+	 * it needs an explicit trigger when an order is cancelled from that status.
+	 * The email itself still honours WooCommerce's enabled setting and recipient.
+	 *
+	 * @param WC_Order $order Cancelled order.
+	 * @return void
+	 */
+	public function send_cancelled_order_notice( WC_Order $order ): void {
+		foreach ( WC()->mailer()->get_emails() as $email ) {
+			if ( $email instanceof WC_Email_Cancelled_Order ) {
+				$email->trigger( $order->get_id(), $order );
+				return;
+			}
+		}
+	}
 }

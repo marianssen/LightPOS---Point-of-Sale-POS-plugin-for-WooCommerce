@@ -1,0 +1,156 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: LightPOS - Point of Sale (POS) for WooCommerce\n"
+"PO-Revision-Date: 2026-10-02 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: English\n"
+"Language: en_US\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: lightpos-point-of-sale-pos-for-woocommerce\n"
+
+#: includes/class-cart-service.php templates/pos/cart.php
+msgid "Discount"
+msgstr "Discount"
+
+#: includes/class-assets.php
+msgid "Refund part of order"
+msgstr "Refund part of order"
+
+#: includes/class-assets.php
+msgid "Choose products and quantities to refund."
+msgstr "Choose products and quantities to refund."
+
+#: includes/class-assets.php
+msgid "Send invoice"
+msgstr "Send invoice"
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Variabilní symbol"
+msgstr "Variable symbol"
+
+#: templates/pos/checkout.php
+msgid "Přijatá hotovost"
+msgstr "Amount received"
+
+#: includes/class-assets.php
+msgid "K vrácení"
+msgstr "Change due"
+
+#: includes/class-assets.php
+msgid "Zbývá doplatit"
+msgstr "Amount still due"
+
+#: templates/pos/cart.php
+msgid "Storno"
+msgstr "Cancel sale"
+
+#: templates/pos/settings.php
+msgid "Uložit"
+msgstr "Save"
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Plugin pro PDF faktury není aktivní."
+msgstr "The PDF invoice plugin is not active."
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Faktura zatím nebyla vygenerována."
+msgstr "The invoice has not been generated yet."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Prodej nebyl dokončen – nepodařilo se spočítat DPH"
+msgstr "The sale was not completed – VAT could not be calculated"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Týká se položek:"
+msgstr "Affected items:"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Nic nebylo zaznamenáno – žádná objednávka, EET, faktura ani pohyb skladu. Košík zůstal beze změny."
+msgstr "Nothing was recorded – no order, EET, invoice or stock change. The cart is unchanged."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Klikněte na „Přepočítat DPH a zaznamenat platbu“."
+msgstr "Press “Recalculate VAT and record payment”."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Pokud se prodej znovu nedokončí, obnovte stránku pokladny (košík zůstane uložený), znovu otevřete platbu a zaznamenejte ji."
+msgstr "If the sale is refused again, reload the POS page (the cart stays saved), open the payment again and record it."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Pokud ani to nepomůže, zkontrolujte nastavení DPH (nebo o to požádejte správce): pro zemi obchodu (WooCommerce → Nastavení → Obecné) musí ve WooCommerce → Nastavení → Daň existovat sazba DPH pro každou daňovou třídu prodávaných položek. Sazbu doplňte, nebo – pokud obchod DPH neuplatňuje – daně ve WooCommerce → Nastavení → Obecné vypněte."
+msgstr "If that does not help, check the VAT settings (or ask the administrator): for the shop country (WooCommerce → Settings → General) there must be a VAT rate in WooCommerce → Settings → Tax for every tax class of the items sold. Add the missing rate or, if the shop does not charge VAT, turn taxes off in WooCommerce → Settings → General."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Dokud prodej nelze dokončit, nezaznamenávejte ho jiným způsobem. Správce už dostal e-mail s podrobnostmi; prodej dokončíte, jakmile bude nastavení opravené."
+msgstr "Until the sale can be completed, do not record it another way. The administrator has already received an email with the details; you can complete the sale once the settings are fixed."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Přepočítat DPH a zaznamenat platbu"
+msgstr "Recalculate VAT and record payment"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Prodej nebyl dokončen: nepodařilo se spočítat DPH."
+msgstr "The sale was not completed: VAT could not be calculated."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Celý prodej (zákazník je označen jako osvobozený od DPH)"
+msgstr "Whole sale (customer is marked as VAT exempt)"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "U prodeje v pokladně chybělo DPH; automatický přepočet ho opravil a prodej pokračoval."
+msgstr "VAT was missing on a POS sale; the automatic recalculation fixed it and the sale continued."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Prodej v pokladně byl zablokován: nepodařilo se spočítat DPH."
+msgstr "POS sale refused: VAT could not be calculated."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "[%s] Pokladna: prodej zablokován – nepodařilo se spočítat DPH"
+msgstr "[%s] POS: sale refused – VAT could not be calculated"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Pokladna LightPOS odmítla dokončit prodej, protože u zdanitelné položky chybí DPH."
+msgstr "LightPOS refused to complete a sale because a taxable line has no VAT."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Nic nebylo zaznamenáno (objednávka, EET, faktura, pohyb skladu, e-maily). Košík zůstal pokladní uložený."
+msgstr "Nothing was recorded (order, EET, invoice, stock change, emails). The cart is still saved for the cashier."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Položky: %s"
+msgstr "Items: %s"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Pokladní: %s"
+msgstr "Cashier: %s"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Čas (UTC): %s"
+msgstr "Time (UTC): %s"
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Automatický přepočet DPH nepomohl."
+msgstr "The automatic VAT recalculation did not help."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Zkontrolujte nastavení DPH: pro zemi obchodu (WooCommerce → Nastavení → Obecné) musí ve WooCommerce → Nastavení → Daň existovat sazba DPH pro každou daňovou třídu prodávaných položek. Sazbu doplňte, nebo – pokud obchod DPH neuplatňuje – daně ve WooCommerce → Nastavení → Obecné vypněte."
+msgstr "Check the VAT settings: for the shop country (WooCommerce → Settings → General) there must be a VAT rate in WooCommerce → Settings → Tax for every tax class of the items sold. Add the missing rate or, if the shop does not charge VAT, turn taxes off in WooCommerce → Settings → General."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Záznam je také ve WooCommerce → Stav → Protokoly, zdroj „%s“."
+msgstr "The entry is also in WooCommerce → Status → Logs, source “%s”."
+
+#: includes/class-tax-guard.php includes/class-assets.php
+msgid "Diagnostika:"
+msgstr "Diagnostics:"
+
+#: includes/class-assets.php
+msgid "Uložit a vybrat zákazníka"
+msgstr "Save and select customer"
+
+#: includes/class-assets.php
+msgid "Zákazník uložen a vybrán."
+msgstr "Customer saved and selected."

@@ -18,7 +18,7 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 	 * @return bool
 	 */
 	public function is_available(): bool {
-		return class_exists( 'WOOMULTI_CURRENCY_F_Data' ) && function_exists( 'wmc_get_price' );
+		return null !== $this->get_data_instance() && function_exists( 'wmc_get_price' );
 	}
 
 	/**
@@ -31,7 +31,9 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 			return [];
 		}
 
-		return WOOMULTI_CURRENCY_F_Data::get_ins()->get_list_currencies();
+		$data = $this->get_data_instance();
+
+		return $data ? $data->get_list_currencies() : [];
 	}
 
 	/**
@@ -44,7 +46,9 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 			return get_woocommerce_currency();
 		}
 
-		return WOOMULTI_CURRENCY_F_Data::get_ins()->get_current_currency();
+		$data = $this->get_data_instance();
+
+		return $data ? $data->get_current_currency() : get_woocommerce_currency();
 	}
 
 	/**
@@ -54,6 +58,8 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 	 * @return bool
 	 */
 	public function set_currency( string $currency ): bool {
+		$currency = strtoupper( sanitize_text_field( $currency ) );
+
 		if ( ! $this->is_available() ) {
 			return false;
 		}
@@ -64,8 +70,19 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 			return false;
 		}
 
-		WOOMULTI_CURRENCY_F_Data::get_ins()->set_current_currency( $currency );
-		return true;
+		$data = $this->get_data_instance();
+
+		if ( ! $data || ! method_exists( $data, 'set_current_currency' ) ) {
+			return false;
+		}
+
+		$data->set_current_currency( $currency );
+
+		// CURCY stores the selected currency in its configured storage backend
+		// (usually a cookie). Confirm the request-level value changed before
+		// LightPOS recalculates prices, rather than silently continuing with the
+		// previous currency when CURCY rejects or cannot persist the update.
+		return strtoupper( (string) $data->get_current_currency() ) === $currency;
 	}
 
 	/**
@@ -112,6 +129,39 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 		}
 
 		return $this->convert_price( $this->get_base_product_price( $product ), $currency );
+	}
+
+	/**
+	 * CURCY fixed prices are authoritative for non-base POS currencies.
+	 *
+	 * Do not silently exchange a base price when the cashier selected another
+	 * currency: that would label a base-currency amount with the wrong tender.
+	 *
+	 * @param WC_Product $product Product object.
+	 * @param string     $currency Currency code.
+	 * @return bool
+	 */
+	public function has_product_price( WC_Product $product, string $currency ): bool {
+		$currency      = strtoupper( $currency );
+		$base_currency = strtoupper( (string) get_option( 'woocommerce_currency' ) );
+
+		if ( $currency === $base_currency ) {
+			return '' !== $product->get_price( 'edit' );
+		}
+
+		if ( $product->is_type( 'variable' ) ) {
+			foreach ( $product->get_children() as $variation_id ) {
+				$variation = wc_get_product( $variation_id );
+
+				if ( $variation instanceof WC_Product && $this->has_product_price( $variation, $currency ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return null !== $this->get_fixed_product_price( $product, $currency );
 	}
 
 	/**
@@ -162,7 +212,9 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 	 * @return float|null
 	 */
 	private function get_fixed_product_price( WC_Product $product, string $currency ): ?float {
-		if ( method_exists( WOOMULTI_CURRENCY_F_Data::get_ins(), 'check_fixed_price' ) && ! WOOMULTI_CURRENCY_F_Data::get_ins()->check_fixed_price() ) {
+		$data = $this->get_data_instance();
+
+		if ( $data && method_exists( $data, 'check_fixed_price' ) && ! $data->check_fixed_price() ) {
 			return null;
 		}
 
@@ -240,5 +292,23 @@ class Minimal_POS_CURCY_Currency_Adapter implements Minimal_POS_Currency_Adapter
 		}
 
 		return (float) $product->get_price( 'edit' );
+	}
+
+	/**
+	 * Get the CURCY data singleton across supported plugin generations.
+	 *
+	 * Older CURCY releases expose WOOMULTI_CURRENCY_F_Data, while current
+	 * releases use WOOMULTI_CURRENCY_Data.
+	 *
+	 * @return object|null
+	 */
+	private function get_data_instance(): ?object {
+		foreach ( [ 'WOOMULTI_CURRENCY_Data', 'WOOMULTI_CURRENCY_F_Data' ] as $class ) {
+			if ( class_exists( $class ) && method_exists( $class, 'get_ins' ) ) {
+				return $class::get_ins();
+			}
+		}
+
+		return null;
 	}
 }

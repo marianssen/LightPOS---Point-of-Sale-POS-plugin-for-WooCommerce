@@ -937,7 +937,7 @@ msgstr "Děkujeme za váš nákup"
 #: templates/emails/minimal-pos-receipt.php:12
 #: templates/emails/plain/minimal-pos-receipt.php:11
 msgid "Thank you for your purchase. Here is your POS receipt."
-msgstr "Děkujeme za váš nákup. Zde je vaše účtenka z POS."
+msgstr "Děkujeme za váš nákup. Zde je vaše faktura."
 
 #: includes/class-checkout-service.php:117
 msgid "The cart is empty."

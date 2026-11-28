@@ -63,6 +63,15 @@ interface Minimal_POS_Currency_Adapter {
 	public function get_product_price( WC_Product $product, string $currency ): float;
 
 	/**
+	 * Whether the product has a sellable price in a currency.
+	 *
+	 * @param WC_Product $product Product object.
+	 * @param string     $currency Currency code.
+	 * @return bool
+	 */
+	public function has_product_price( WC_Product $product, string $currency ): bool;
+
+	/**
 	 * Get adapter source key.
 	 *
 	 * @return string

@@ -32,6 +32,21 @@ class Minimal_POS_Cart_Service {
 	 * @var string
 	 */
 	private const CUSTOMER_KEY = 'minimal_pos_customer_id';
+	private const CUSTOM_ITEMS_KEY = 'minimal_pos_custom_items';
+	private const BANK_REFERENCE_KEY = 'minimal_pos_bank_reference';
+	private const CURRENCY_KEY = 'minimal_pos_currency';
+
+	/**
+	 * Currency already applied to the current PHP request.
+	 *
+	 * CURCY persists a currency change by sending Set-Cookie headers. Cart
+	 * serialization calls several helpers which each ensure the WooCommerce
+	 * context, so applying the same currency there repeatedly can overflow a
+	 * production FastCGI response-header buffer and make nginx return 502.
+	 *
+	 * @var string|null
+	 */
+	private ?string $request_currency = null;
 
 	/**
 	 * Runtime product meta key for POS-resolved cart prices.
@@ -85,8 +100,10 @@ class Minimal_POS_Cart_Service {
 	 * @return void
 	 */
 	public function register_hooks(): void {
+		add_filter( 'woocommerce_cart_needs_shipping', [ $this, 'disable_automatic_pos_shipping' ], PHP_INT_MAX );
 		add_action( 'woocommerce_before_calculate_totals', [ $this, 'apply_pos_currency_prices' ], PHP_INT_MAX );
 		add_action( 'woocommerce_cart_calculate_fees', [ $this, 'apply_session_adjustments' ], 20 );
+		add_filter('woocommerce_cart_totals_get_fees_from_cart_taxes', [$this, 'calculate_manual_shipping_taxes'], 20, 2);
 		add_filter( 'woocommerce_product_get_price', [ $this, 'filter_locked_pos_cart_price' ], PHP_INT_MAX, 2 );
 		add_filter( 'woocommerce_product_variation_get_price', [ $this, 'filter_locked_pos_cart_price' ], PHP_INT_MAX, 2 );
 		add_filter( 'woocommerce_add_to_cart_validation', [ $this, 'allow_confirmed_overstock_add_to_cart' ], PHP_INT_MAX, 6 );
@@ -96,6 +113,24 @@ class Minimal_POS_Cart_Service {
 		add_filter( 'woocommerce_product_backorders_allowed', [ $this, 'force_confirmed_overstock_backorders' ], PHP_INT_MAX, 3 );
 		add_filter( 'woocommerce_is_purchasable', [ $this, 'force_confirmed_overstock_purchasable' ], PHP_INT_MAX, 2 );
 		add_filter( 'woocommerce_variation_is_purchasable', [ $this, 'force_confirmed_overstock_purchasable' ], PHP_INT_MAX, 2 );
+	}
+
+	/**
+	 * Keep storefront shipping rates out of POS carts. Explicit POS delivery
+	 * is calculated separately as a manual adjustment.
+	 *
+	 * @param bool $needs_shipping Whether WooCommerce would calculate shipping.
+	 * @return bool
+	 */
+	public function disable_automatic_pos_shipping( bool $needs_shipping ): bool {
+		if ( WC()->cart instanceof WC_Cart ) {
+			foreach ( WC()->cart->get_cart() as $cart_item ) {
+				if ( ! empty( $cart_item['_minimal_pos_item'] ) ) {
+					return false;
+				}
+			}
+		}
+		return $needs_shipping;
 	}
 
 	/**
@@ -117,7 +152,12 @@ class Minimal_POS_Cart_Service {
 			$product = $cart_item['data'];
 			$product->delete_meta_data( self::LOCKED_PRICE_KEY );
 
-			$price = $this->currency_manager->get_product_price( $product );
+			// Currency adapters can return a value with more fractional precision
+			// than the active WooCommerce currency displays. Lock the POS sale to
+			// that display precision before VAT is calculated, otherwise a product
+			// shown as 34,000 Kč can still carry fractional haléř and make the
+			// final whole-koruna total appear one Kč lower.
+			$price = round( $this->currency_manager->get_product_price( $product ), wc_get_price_decimals() );
 
 			$product->set_price( $price );
 			$product->update_meta_data( self::LOCKED_PRICE_KEY, $price );
@@ -225,7 +265,82 @@ class Minimal_POS_Cart_Service {
 
 		if ( null === WC()->cart ) {
 			wc_load_cart();
+
+			// WooCommerce deliberately does not load a cart for REST requests. Its
+			// WC_Cart_Session normally restores the cart on wp_loaded, but REST route
+			// callbacks run after that hook. Load the stored session explicitly so a
+			// later POS request starts with the items from the preceding request.
+			if ( WC()->cart instanceof WC_Cart && ! did_action( 'woocommerce_load_cart_from_session' ) ) {
+				WC()->cart->get_cart_from_session();
+			}
 		}
+
+		// REST product requests do not normally bootstrap a WooCommerce cart.
+		// Restore the register's selected currency from its WooCommerce session so
+		// CURCY cannot fall back to a stale browser currency cookie between POS
+		// requests. Do this at most once per request: CURCY's setter sends cookie
+		// headers, and this method is intentionally called by several cart helpers.
+		$currency = strtoupper( (string) WC()->session->get( self::CURRENCY_KEY, '' ) );
+		if ( $currency && $this->request_currency !== $currency ) {
+			if ( strtoupper( $this->currency_manager->get_current_currency() ) !== $currency ) {
+				$this->currency_manager->set_currency( $currency );
+			}
+
+			$this->request_currency = $currency;
+		}
+	}
+
+	/**
+	 * Persist cart and POS session state before a REST response is returned.
+	 *
+	 * WooCommerce ordinarily saves this data during shutdown. POS sends another
+	 * REST request immediately after most mutations, so relying on shutdown can
+	 * make the next request observe stale state.
+	 *
+	 * @return void
+	 */
+	private function persist_session(): void {
+		WC()->cart->set_session();
+		WC()->session->save_data();
+	}
+
+	/**
+	 * Get a cart-scoped, numeric bank-payment reference.
+	 *
+	 * @return string
+	 */
+	public function get_bank_reference(): string {
+		$this->ensure_context();
+		$reference = (string) WC()->session->get( self::BANK_REFERENCE_KEY, '' );
+
+		if ( preg_match( '/^[1-9][0-9]{9}$/', $reference ) ) {
+			return $reference;
+		}
+
+		// Use an atomic database sequence rather than a random value. This keeps
+		// the reference numeric for Czech X-VS and unique across active carts,
+		// abandoned carts and completed orders.
+		global $wpdb;
+		$sequence_option = 'minimal_pos_bank_reference_sequence';
+		if ( false === get_option( $sequence_option, false ) ) {
+			add_option( $sequence_option, (string) random_int( 1000000000, 1999999999 ), '', false );
+		}
+
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->options} SET option_value = LAST_INSERT_ID( CAST( option_value AS UNSIGNED ) + 1 ) WHERE option_name = %s",
+				$sequence_option
+			)
+		);
+		$reference = (string) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
+
+		if ( 1 !== $updated || ! preg_match( '/^[1-9][0-9]{9}$/', $reference ) ) {
+			throw new RuntimeException( esc_html__( 'Unable to generate a bank payment reference.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+		}
+
+		WC()->session->set( self::BANK_REFERENCE_KEY, $reference );
+		WC()->session->save_data();
+		return $reference;
 	}
 
 	/**
@@ -245,22 +360,221 @@ class Minimal_POS_Cart_Service {
 				$amount *= -1;
 			}
 
-			$cart->add_fee(
-				(string) $line['name'],
-				$amount,
-				$this->is_fee_line_taxable( $line ),
-				(string) $line['tax_class']
-			);
+			$cart->fees_api()->add_fee( [
+				'id'        => $line['id'],
+				'name'      => (string) $line['name'],
+				'amount'    => $amount,
+				'taxable'   => $this->is_fee_line_taxable( $line ),
+				'tax_class' => (string) $line['tax_class'],
+			] );
+		}
+
+		foreach ( $this->get_custom_items() as $item ) {
+			$cart->fees_api()->add_fee( [
+				'id'        => 'minimal-pos-custom-' . $item['id'],
+				'name'      => $item['title'],
+				'amount'    => $this->get_custom_item_net_total( $item, $cart ),
+				'taxable'   => ! empty( $item['tax_class'] ) || '' === $item['tax_class'],
+				'tax_class' => $item['tax_class'],
+			] );
+		}
+
+		foreach ( $this->get_empty_cart_coupon_discounts( $cart ) as $fee_id => $discount ) {
+			$cart->fees_api()->add_fee( [
+				'id'        => $fee_id,
+				'name'      => $discount['name'],
+				'amount'    => 0 - $discount['amount'],
+				'taxable'   => true,
+				'tax_class' => '',
+			] );
 		}
 
 		foreach ( $this->get_shipping_lines() as $line ) {
-			$cart->add_fee(
-				(string) $line['method_title'],
-				(float) $line['amount'],
-				! empty( $line['taxable'] ),
-				(string) $line['tax_class']
-			);
+			$cart->fees_api()->add_fee( [
+				'id'        => $line['id'],
+				'name'      => (string) $line['method_title'],
+				// Cashiers enter delivery prices including standard VAT. WooCommerce
+				// fees expect the net amount and calculate tax separately.
+				'amount'    => $this->get_manual_shipping_net_amount( $line, $cart ),
+				'taxable'   => wc_tax_enabled(),
+				'tax_class' => '',
+			] );
 		}
+	}
+
+	/** Get the net amount for a VAT-inclusive manual delivery price. */
+	private function get_manual_shipping_net_amount( array $line, WC_Cart $cart ): float {
+		$amount = (float) ( $line['amount'] ?? 0 );
+		$customer = $cart->get_customer();
+
+		if ( ! wc_tax_enabled() || $customer->get_is_vat_exempt() ) {
+			return $amount;
+		}
+
+		$rates = WC_Tax::get_rates( '', $customer );
+		$net   = $amount - array_sum( WC_Tax::calc_tax( $amount, $rates, true ) );
+
+		// In a zero-decimal CZK store this keeps a displayed 2,000 Kč delivery
+		// exactly 2,000 Kč after line VAT is rounded.
+		return $this->snap_net_to_gross( $net, $amount, fn( float $rounded_net ): float => array_sum( WC_Tax::calc_tax( $rounded_net, $rates, false ) ) );
+	}
+
+	/**
+	 * Round a net amount derived from a VAT-inclusive price to store precision
+	 * when that still reconstructs the entered gross price exactly.
+	 *
+	 * WooCommerce fees are always net, and both WC_Cart_Totals and
+	 * WC_Abstract_Order::calculate_totals() add fee nets to the total without
+	 * rounding them, while each line's VAT is rounded. A high-precision net
+	 * (7,000 / 1.21 = 5,785.1239...) therefore leaks a rounding remainder into
+	 * the grand total (e.g. 22,000.01 instead of 22,000). Product lines do not
+	 * have this problem because WooCommerce rounds their totals per line.
+	 * Keep the high-precision value when no exact split exists.
+	 *
+	 * @param float    $net        High-precision net amount (may be negative).
+	 * @param float    $gross      VAT-inclusive amount the line must add up to.
+	 * @param callable $tax_for_net Returns the unrounded VAT for a given net amount.
+	 * @return float
+	 */
+	private function snap_net_to_gross( float $net, float $gross, callable $tax_for_net ): float {
+		$rounded_net = round( $net, wc_get_price_decimals() );
+		$rounded_tax = wc_round_tax_total( (float) $tax_for_net( $rounded_net ) );
+
+		return abs( $gross - ( $rounded_net + $rounded_tax ) ) < 0.00001 ? $rounded_net : $net;
+	}
+
+	/** Manual delivery is carried as a cart fee but must use the standard VAT rate. */
+	public function calculate_manual_shipping_taxes(array $taxes, $fee): array {
+		if ( WC()->cart && WC()->session && $fee->total < 0 && $this->get_custom_items() && ( in_array( $fee->object->id, array_column( $this->get_fee_lines(), 'id' ), true ) || 0 === strpos( (string) $fee->object->id, 'minimal-pos-coupon-' ) ) ) {
+			// WooCommerce splits a negative fee's tax across native cart items only;
+			// include custom products so their VAT is reduced as well.
+			$customer = WC()->cart->get_customer();
+			if ( ! wc_tax_enabled() || $customer->get_is_vat_exempt() ) {
+				return [];
+			}
+			$by_class = [];
+			foreach ( WC()->cart->get_cart() as $cart_item ) {
+				$product = $cart_item['data'] ?? null;
+				if ( $product instanceof WC_Product && $product->is_taxable() ) {
+					$class              = (string) $product->get_tax_class();
+					$by_class[ $class ] = ( $by_class[ $class ] ?? 0.0 ) + (float) ( $cart_item['line_total'] ?? 0 );
+				}
+			}
+			foreach ( $this->get_custom_items() as $item ) {
+				$class = (string) $item['tax_class'];
+				$by_class[ $class ] = ( $by_class[ $class ] ?? 0.0 ) + $this->get_custom_item_net_total( $item, WC()->cart );
+			}
+			$total_cost = array_sum( $by_class );
+			$result     = [];
+			if ( $total_cost > 0 ) {
+				foreach ( $by_class as $class => $cost ) {
+					$result = wc_array_merge_recursive_numeric( $result, WC_Tax::calc_tax( $fee->total * ( $cost / $total_cost ), WC_Tax::get_rates( $class, $customer ) ) );
+				}
+			}
+			return $result;
+		}
+		if (!WC()->cart || !WC()->session || !in_array($fee->object->id, array_column($this->get_shipping_lines(), 'id'), true)) {
+			return $taxes;
+		}
+		$customer = WC()->cart->get_customer();
+		if (!wc_tax_enabled() || $customer->get_is_vat_exempt()) {
+			return [];
+		}
+		// $fee->total is the net amount in WooCommerce's internal precision here.
+		return WC_Tax::calc_tax($fee->total, WC_Tax::get_rates('', $customer), false);
+	}
+
+	/**
+	 * Calculate cart totals, including POS-only adjustments.
+	 *
+	 * WooCommerce returns early from WC_Cart::calculate_totals() when the native
+	 * cart is empty, so fees, discounts, delivery and POS custom products (which
+	 * are modelled as fees and live in the POS session) would never be totalled
+	 * for a sale made only of custom products. Run the totals pipeline directly
+	 * in that case.
+	 *
+	 * @return void
+	 */
+	public function calculate_cart_totals(): void {
+		$cart = WC()->cart;
+
+		if ( $cart instanceof WC_Cart && $cart->is_empty() && ( $this->get_custom_items() || $this->get_fee_lines() || $this->get_shipping_lines() ) ) {
+			// WC_Cart::reset_totals() is private. WC_Cart_Totals overwrites every
+			// total itself; only the fees list must be cleared so fees are not
+			// rejected as duplicates or kept stale between calculations.
+			$cart->fees_api()->remove_all_fees();
+			do_action( 'woocommerce_before_calculate_totals', $cart );
+			new WC_Cart_Totals( $cart );
+			do_action( 'woocommerce_after_calculate_totals', $cart );
+			return;
+		}
+
+		$cart->calculate_totals();
+	}
+
+	/**
+	 * Discount code amounts for POS custom products.
+	 *
+	 * WooCommerce applies coupons to native cart items only, so custom products
+	 * would never be discounted. Percentage and fixed cart codes are therefore
+	 * also applied to the custom products' net value here.
+	 *
+	 * @param WC_Cart $cart Cart.
+	 * @return array<string,array{name:string,amount:float}> Keyed by fee ID.
+	 */
+	private function get_empty_cart_coupon_discounts( WC_Cart $cart ): array {
+		$remaining = $this->get_custom_items_net_and_tax( $cart )['net'];
+		$discounts = [];
+
+		foreach ( $cart->get_applied_coupons() as $code ) {
+			$coupon = new WC_Coupon( $code );
+			if ( ! $coupon->get_id() || $remaining <= 0 ) {
+				continue;
+			}
+
+			$type   = $coupon->get_discount_type();
+			$amount = (float) $coupon->get_amount();
+			if ( 'percent' === $type ) {
+				$discount = $remaining * min( 100, $amount ) / 100;
+			} elseif ( 'fixed_cart' === $type ) {
+				// WooCommerce spends a fixed cart amount on native items first.
+				$discount = max( 0, $amount - ( $cart->is_empty() ? 0 : (float) $cart->get_coupon_discount_amount( $code, true ) ) );
+			} else {
+				continue;
+			}
+
+			$discount = round( min( $remaining, max( 0, $discount ) ), wc_get_price_decimals() );
+			if ( $discount <= 0 ) {
+				continue;
+			}
+
+			$remaining -= $discount;
+			$discounts[ 'minimal-pos-coupon-' . $code ] = [
+				// Reuses the already translated "Discount code" label.
+				'name'   => __( 'Discount code', 'lightpos-point-of-sale-pos-for-woocommerce' ) . ': ' . $code,
+				'amount' => $discount,
+			];
+		}
+
+		return $discounts;
+	}
+
+	/**
+	 * Net and tax of all POS custom products, used when the native cart is empty.
+	 *
+	 * @param WC_Cart $cart Cart.
+	 * @return array{net:float,tax:float}
+	 */
+	private function get_custom_items_net_and_tax( WC_Cart $cart ): array {
+		$net = 0.0;
+		$tax = 0.0;
+		foreach ( $this->get_custom_items() as $item ) {
+			$gross = (float) $item['price'] * (int) $item['quantity'];
+			$item_net = $this->get_custom_item_net_total( $item, $cart );
+			$net += $item_net;
+			$tax += $gross - $item_net;
+		}
+		return [ 'net' => $net, 'tax' => $tax ];
 	}
 
 	/**
@@ -268,9 +582,13 @@ class Minimal_POS_Cart_Service {
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function get_cart_data(): array {
+	public function get_cart_data( bool $recalculate = true ): array {
 		$this->ensure_context();
-		WC()->cart->calculate_totals();
+
+		// Mutations calculate totals themselves; a second pass would only repeat that work.
+		if ( $recalculate ) {
+			$this->calculate_cart_totals();
+		}
 
 		$items = [];
 		foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
@@ -305,7 +623,7 @@ class Minimal_POS_Cart_Service {
 				'line_total_html' => wc_price( $line_total_including_tax, [ 'currency' => $this->currency_manager->get_current_currency() ] ),
 				'line_total_ex_tax' => (float) $cart_item['line_total'],
 				'line_tax'        => (float) $cart_item['line_tax'],
-				'image'           => $image_id ? wp_get_attachment_image_url( $image_id, 'thumbnail' ) : wc_placeholder_img_src(),
+				'image'           => $image_id ? Minimal_POS_Product_Repository::get_image_url( (int) $image_id, 100 ) : wc_placeholder_img_src(),
 				'variation'       => $variation_attributes,
 				'variation_summary' => $variation_summary,
 			];
@@ -313,11 +631,32 @@ class Minimal_POS_Cart_Service {
 			$items[] = (array) apply_filters( 'minimal_pos_cart_item_response', $item_data, $cart_item, $product );
 		}
 
+		$custom_items = $this->get_custom_items();
+		foreach ( $custom_items as $custom_item ) {
+			$items[] = [
+				'key' => 'custom_' . $custom_item['id'], 'product_id' => 0, 'variation_id' => 0,
+				'title' => $custom_item['title'], 'quantity' => $custom_item['quantity'],
+				'unit_price' => $custom_item['price'],
+				'unit_price_html' => wc_price( $custom_item['price'], [ 'currency' => $this->currency_manager->get_current_currency() ] ),
+				'line_total' => $custom_item['price'] * $custom_item['quantity'],
+				'line_total_html' => wc_price( $custom_item['price'] * $custom_item['quantity'], [ 'currency' => $this->currency_manager->get_current_currency() ] ),
+				'line_total_ex_tax' => $this->get_custom_item_net_total( $custom_item, WC()->cart ), 'line_tax' => $custom_item['price'] * $custom_item['quantity'] - $this->get_custom_item_net_total( $custom_item, WC()->cart ),
+				'image' => wc_placeholder_img_src(), 'variation' => [], 'variation_summary' => '', 'sku' => $custom_item['sku'],
+			];
+		}
+
 		$totals            = WC()->cart->get_totals();
 		$currency          = $this->currency_manager->get_current_currency();
 		$subtotal_ex_tax   = (float) ( $totals['subtotal'] ?? 0 );
 		$subtotal_tax      = (float) ( $totals['subtotal_tax'] ?? 0 );
 		$total_tax         = (float) ( $totals['total_tax'] ?? 0 );
+		$total              = (float) ( $totals['total'] ?? 0 );
+
+		// Custom products are totalled as fees (so total, tax, discounts and
+		// delivery already include them); only the subtotal rows add them here.
+		$custom_totals    = $this->get_custom_items_net_and_tax( WC()->cart );
+		$subtotal_ex_tax += $custom_totals['net'];
+		$subtotal_tax    += $custom_totals['tax'];
 		$subtotal_incl_tax = $subtotal_ex_tax + $subtotal_tax;
 		$fees              = array_map(
 			fn( array $line ): array => $this->normalize_fee_line_for_response( $line, WC()->cart ),
@@ -325,7 +664,14 @@ class Minimal_POS_Cart_Service {
 		);
 		$shipping_lines = array_map(
 			function ( array $line ): array {
-				$line['amount_html'] = wc_price( (float) ( $line['amount'] ?? 0 ), [ 'currency' => $this->currency_manager->get_current_currency() ] );
+				$calculated_fee = WC()->cart->get_fees()[ $line['id'] ] ?? null;
+				$amount         = $calculated_fee
+					? (float) $calculated_fee->total + (float) $calculated_fee->tax
+					: (float) ( $line['amount'] ?? 0 );
+
+				// Match the displayed delivery amount to the calculated values used
+				// for the checkout total, including its standard VAT.
+				$line['amount_html'] = wc_price( $amount, [ 'currency' => $this->currency_manager->get_current_currency() ] );
 				return $line;
 			},
 			$this->get_shipping_lines()
@@ -333,27 +679,38 @@ class Minimal_POS_Cart_Service {
 
 		return [
 			'items'                 => $items,
+			'bank_reference'        => ( ! WC()->cart->is_empty() || ! empty( $custom_items ) ) ? $this->get_bank_reference() : '',
 			'coupons'               => array_values( WC()->cart->get_applied_coupons() ),
 			'fees'                  => $fees,
 			'shipping_lines'        => $shipping_lines,
 			'selected_customer_id'  => $this->get_selected_customer_id(),
 			'currency'              => $currency,
+			'currency_format'       => [
+				// WooCommerce currency symbols may be stored as HTML entities (for
+				// example CZK is &#75;&#269;). This JSON value is rendered as text in
+				// the POS cash-change message, so it must contain the actual character.
+				'symbol'             => html_entity_decode( get_woocommerce_currency_symbol( $currency ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
+				'position'           => get_option( 'woocommerce_currency_pos', 'left' ),
+				'decimal_separator'  => wc_get_price_decimal_separator(),
+				'thousand_separator' => wc_get_price_thousand_separator(),
+				'decimals'            => wc_get_price_decimals(),
+			],
 			'totals'                => [
 				'subtotal'             => $subtotal_incl_tax,
 				'subtotal_ex_tax'      => $subtotal_ex_tax,
 				'subtotal_tax'         => $subtotal_tax,
-				'discount_total'       => (float) ( $totals['discount_total'] ?? 0 ),
+				'discount_total'       => (float) ( $totals['discount_total'] ?? 0 ) + array_sum( array_column( $this->get_empty_cart_coupon_discounts( WC()->cart ), 'amount' ) ),
 				'discount_tax'         => (float) ( $totals['discount_tax'] ?? 0 ),
 				'fee_total'            => (float) ( $totals['fee_total'] ?? 0 ),
 				'shipping_total'       => (float) ( $totals['shipping_total'] ?? 0 ),
 				'tax_total'            => $total_tax,
-				'total'                => (float) ( $totals['total'] ?? 0 ),
+				'total'                => $total,
 				'subtotal_html'        => wc_price( $subtotal_incl_tax, [ 'currency' => $currency ] ),
 				'subtotal_ex_tax_html' => wc_price( $subtotal_ex_tax, [ 'currency' => $currency ] ),
 				'subtotal_tax_html'    => wc_price( $subtotal_tax, [ 'currency' => $currency ] ),
 				'tax_total_html'       => wc_price( $total_tax, [ 'currency' => $currency ] ),
 				'tax_lines'            => $this->get_tax_lines_for_response( $currency ),
-				'total_html'           => wc_price( (float) ( $totals['total'] ?? 0 ), [ 'currency' => $currency ] ),
+				'total_html'           => wc_price( $total, [ 'currency' => $currency ] ),
 			],
 		];
 	}
@@ -375,6 +732,10 @@ class Minimal_POS_Cart_Service {
 		$product = wc_get_product( $variation_id ? $variation_id : $product_id );
 		if ( ! $product instanceof WC_Product ) {
 			throw new InvalidArgumentException( esc_html__( 'Product cannot be added to the cart.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+		}
+
+		if ( ! $this->currency_manager->has_product_price( $product ) ) {
+			throw new InvalidArgumentException( esc_html__( 'This product does not have a price in the selected currency.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
 		if ( $variation_id > 0 ) {
@@ -418,7 +779,11 @@ class Minimal_POS_Cart_Service {
 			if ( function_exists( 'wc_get_notices' ) ) {
 				$notices = wc_get_notices( 'error' );
 				if ( ! empty( $notices[0]['notice'] ) ) {
-					$message = wp_strip_all_tags( (string) $notices[0]['notice'] );
+					$message = html_entity_decode(
+						wp_strip_all_tags( (string) $notices[0]['notice'] ),
+						ENT_QUOTES,
+						get_bloginfo( 'charset' )
+					);
 				}
 				wc_clear_notices();
 			}
@@ -426,8 +791,9 @@ class Minimal_POS_Cart_Service {
 			throw new RuntimeException( esc_html( wp_strip_all_tags( $message ) ) );
 		}
 
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -439,6 +805,16 @@ class Minimal_POS_Cart_Service {
 	 */
 	public function update_item( string $cart_item_key, int $quantity, bool $allow_overstock = false ) {
 		$this->ensure_context();
+		if ( 0 === strpos( $cart_item_key, 'custom_' ) ) {
+			$id = substr( $cart_item_key, 7 );
+			$items = $this->get_custom_items();
+			foreach ( $items as &$item ) { if ( $item['id'] === $id ) { $item['quantity'] = max( 0, $quantity ); } }
+			unset( $item );
+			WC()->session->set( self::CUSTOM_ITEMS_KEY, array_values( array_filter( $items, static fn( array $item ): bool => $item['quantity'] > 0 ) ) );
+			$this->calculate_cart_totals();
+			$this->persist_session();
+			return $this->get_cart_data( false );
+		}
 		$cart_item = WC()->cart->get_cart_item( wc_clean( $cart_item_key ) );
 
 		if ( $cart_item && $quantity > 0 ) {
@@ -474,8 +850,9 @@ class Minimal_POS_Cart_Service {
 		}
 
 		WC()->cart->set_quantity( wc_clean( $cart_item_key ), max( 0, $quantity ), true );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -735,10 +1112,18 @@ class Minimal_POS_Cart_Service {
 	 */
 	public function remove_item( string $cart_item_key ): array {
 		$this->ensure_context();
+		if ( 0 === strpos( $cart_item_key, 'custom_' ) ) {
+			$id = substr( $cart_item_key, 7 );
+			WC()->session->set( self::CUSTOM_ITEMS_KEY, array_values( array_filter( $this->get_custom_items(), static fn( array $item ): bool => $item['id'] !== $id ) ) );
+			$this->calculate_cart_totals();
+			$this->persist_session();
+			return $this->get_cart_data( false );
+		}
 
 		WC()->cart->remove_cart_item( wc_clean( $cart_item_key ) );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -749,9 +1134,30 @@ class Minimal_POS_Cart_Service {
 	 */
 	public function apply_coupon( string $code ): array {
 		$this->ensure_context();
-		WC()->cart->apply_coupon( wc_format_coupon_code( $code ) );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$code    = wc_format_coupon_code( $code );
+		$applied = '' !== $code && WC()->cart->apply_coupon( $code );
+
+		if ( ! $applied ) {
+			$message = __( 'The discount code could not be applied.', 'lightpos-point-of-sale-pos-for-woocommerce' );
+
+			if ( function_exists( 'wc_get_notices' ) ) {
+				$notices = wc_get_notices( 'error' );
+				if ( ! empty( $notices[0]['notice'] ) ) {
+					$message = html_entity_decode(
+						wp_strip_all_tags( (string) $notices[0]['notice'] ),
+						ENT_QUOTES,
+						get_bloginfo( 'charset' )
+					);
+				}
+				wc_clear_notices();
+			}
+
+			throw new RuntimeException( $message );
+		}
+
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -763,8 +1169,9 @@ class Minimal_POS_Cart_Service {
 	public function remove_coupon( string $code ): array {
 		$this->ensure_context();
 		WC()->cart->remove_coupon( wc_format_coupon_code( $code ) );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -786,10 +1193,17 @@ class Minimal_POS_Cart_Service {
 			$amount = max( 0, $amount );
 		}
 
+		$name = sanitize_text_field( (string) ( $line['name'] ?? '' ) );
+		if ( '' === $name ) {
+			$name = 'discount' === $type
+				? __( 'Discount', 'lightpos-point-of-sale-pos-for-woocommerce' )
+				: __( 'Fee', 'lightpos-point-of-sale-pos-for-woocommerce' );
+		}
+
 		$fees   = $this->get_fee_lines();
 		$fees[] = [
 			'id'       => wp_generate_uuid4(),
-			'name'     => sanitize_text_field( (string) ( $line['name'] ?? __( 'Adjustment', 'lightpos-point-of-sale-pos-for-woocommerce' ) ) ),
+			'name'     => $name,
 			'amount'   => $amount,
 			'taxable'  => 'fee' === $type ? true : ! empty( $line['taxable'] ),
 			'tax_class' => sanitize_text_field( (string) ( $line['tax_class'] ?? '' ) ),
@@ -798,8 +1212,9 @@ class Minimal_POS_Cart_Service {
 		];
 
 		WC()->session->set( self::FEES_KEY, $fees );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -819,8 +1234,9 @@ class Minimal_POS_Cart_Service {
 		);
 
 		WC()->session->set( self::FEES_KEY, $fees );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -832,18 +1248,24 @@ class Minimal_POS_Cart_Service {
 	public function add_shipping_line( array $line ): array {
 		$this->ensure_context();
 
+		$amount = (float) wc_format_decimal( $line['amount'] ?? 0 );
+		if ( ! is_finite( $amount ) || $amount < 0 ) {
+			throw new InvalidArgumentException( __( 'Shipping amount must be a non-negative number.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+		}
+
 		$shipping   = $this->get_shipping_lines();
 		$shipping[] = [
 			'id'           => wp_generate_uuid4(),
 			'method_title' => sanitize_text_field( (string) ( $line['method_title'] ?? __( 'Shipping', 'lightpos-point-of-sale-pos-for-woocommerce' ) ) ),
-			'amount'       => (float) wc_format_decimal( $line['amount'] ?? 0 ),
-			'taxable'      => ! empty( $line['taxable'] ),
+			'amount'       => $amount,
+			'taxable'      => wc_tax_enabled(),
 			'tax_class'    => sanitize_text_field( (string) ( $line['tax_class'] ?? '' ) ),
 		];
 
 		WC()->session->set( self::SHIPPING_KEY, $shipping );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -863,8 +1285,9 @@ class Minimal_POS_Cart_Service {
 		);
 
 		WC()->session->set( self::SHIPPING_KEY, $shipping );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -876,6 +1299,7 @@ class Minimal_POS_Cart_Service {
 	public function set_selected_customer_id( int $customer_id ): array {
 		$this->ensure_context();
 		WC()->session->set( self::CUSTOMER_KEY, max( 0, $customer_id ) );
+		$this->persist_session();
 		return $this->get_cart_data();
 	}
 
@@ -897,9 +1321,29 @@ class Minimal_POS_Cart_Service {
 	 */
 	public function set_currency( string $currency ): array {
 		$this->ensure_context();
-		$this->currency_manager->set_currency( strtoupper( sanitize_text_field( $currency ) ) );
-		WC()->cart->calculate_totals();
-		return $this->get_cart_data();
+		$currency = strtoupper( sanitize_text_field( $currency ) );
+
+		if ( ! $currency ) {
+			throw new InvalidArgumentException(
+				__( 'The selected currency could not be activated. Check the CURCY currency configuration and storage method.', 'lightpos-point-of-sale-pos-for-woocommerce' )
+			);
+		}
+
+		if (
+			$this->request_currency !== $currency
+			&& strtoupper( $this->currency_manager->get_current_currency() ) !== $currency
+			&& ! $this->currency_manager->set_currency( $currency )
+		) {
+			throw new InvalidArgumentException(
+				__( 'The selected currency could not be activated. Check the CURCY currency configuration and storage method.', 'lightpos-point-of-sale-pos-for-woocommerce' )
+			);
+		}
+
+		$this->request_currency = $currency;
+		WC()->session->set( self::CURRENCY_KEY, $currency );
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
 	}
 
 	/**
@@ -913,7 +1357,27 @@ class Minimal_POS_Cart_Service {
 		WC()->session->set( self::FEES_KEY, [] );
 		WC()->session->set( self::SHIPPING_KEY, [] );
 		WC()->session->set( self::CUSTOMER_KEY, 0 );
+		WC()->session->set( self::CUSTOM_ITEMS_KEY, [] );
+		WC()->session->set( self::BANK_REFERENCE_KEY, '' );
+		WC()->session->set( self::CURRENCY_KEY, '' );
+		$this->persist_session();
 	}
+
+	public function get_custom_items(): array { $this->ensure_context(); $items = WC()->session->get( self::CUSTOM_ITEMS_KEY, [] ); return is_array( $items ) ? $items : []; }
+
+	public function add_custom_item( string $title, string $sku, float $price, string $tax_class ): array {
+		$this->ensure_context();
+		$title = sanitize_text_field( $title );
+		if ( '' === $title || $price < 0 ) { throw new InvalidArgumentException( __( 'Enter a product title and valid price.', 'lightpos-point-of-sale-pos-for-woocommerce' ) ); }
+		$items = $this->get_custom_items();
+		$items[] = [ 'id' => wp_generate_password( 16, false, false ), 'title' => $title, 'sku' => sanitize_text_field( $sku ), 'price' => (float) wc_format_decimal( $price ), 'quantity' => 1, 'tax_class' => sanitize_key( $tax_class ) ];
+		WC()->session->set( self::CUSTOM_ITEMS_KEY, $items );
+		$this->calculate_cart_totals();
+		$this->persist_session();
+		return $this->get_cart_data( false );
+	}
+
+	private function get_custom_item_net_total( array $item, WC_Cart $cart ): float { $gross = (float) $item['price'] * (int) $item['quantity']; if ( ! wc_tax_enabled() || $cart->get_customer()->get_is_vat_exempt() ) { return $gross; } $rates = WC_Tax::get_rates( (string) $item['tax_class'], $cart->get_customer() ); return $this->snap_net_to_gross( $gross - array_sum( WC_Tax::calc_tax( $gross, $rates, true ) ), $gross, fn( float $rounded_net ): float => array_sum( WC_Tax::calc_tax( $rounded_net, $rates, false ) ) ); }
 
 	/**
 	 * Get fee lines from session.
@@ -947,16 +1411,18 @@ class Minimal_POS_Cart_Service {
 
 		$amount_type  = $this->sanitize_fee_line_amount_type( (string) ( $line['amount_type'] ?? '' ), $type );
 		$subtotal_ex  = max( 0, (float) $cart->get_subtotal() );
-		$subtotal_tax = max( 0, (float) $cart->get_subtotal_tax() );
-		$subtotal_inc = $subtotal_ex + $subtotal_tax;
+		$custom_base  = $this->get_custom_items_net_and_tax( $cart );
+		$subtotal_ex += $custom_base['net'];
 
 		if ( 'fee' === $type ) {
-			if ( 'fixed_incl_tax' !== $amount_type || $subtotal_ex <= 0 ) {
+			if ( 'fixed_incl_tax' !== $amount_type || ! wc_tax_enabled() || $cart->get_customer()->get_is_vat_exempt() ) {
 				return $amount;
 			}
 
-			$tax_multiplier = $subtotal_inc > 0 ? $subtotal_inc / $subtotal_ex : 1;
-			return round( $amount / max( 1, $tax_multiplier ), wc_get_price_decimals() );
+			$rates = WC_Tax::get_rates( (string) ( $line['tax_class'] ?? '' ), $cart->get_customer() );
+			$net   = $amount - array_sum( WC_Tax::calc_tax( $amount, $rates, true ) );
+
+			return $this->snap_net_to_gross( $net, $amount, fn( float $rounded_net ): float => array_sum( WC_Tax::calc_tax( $rounded_net, $rates, false ) ) );
 		}
 
 		if ( 'percentage' === $amount_type ) {
@@ -964,12 +1430,41 @@ class Minimal_POS_Cart_Service {
 		}
 
 		if ( 'fixed_incl_tax' === $amount_type ) {
-			if ( $subtotal_ex <= 0 ) {
-				return min( $amount, $subtotal_inc );
+			// WooCommerce apportions a negative fee's VAT across the post-coupon
+			// product totals and only the positive fees already processed before
+			// that discount. POS delivery is added after POS fees, so it is not in
+			// WooCommerce's allocation at this point.
+			$net = $custom_base['net'];
+			$tax = $custom_base['tax'];
+			foreach ( $cart->get_cart() as $cart_item ) {
+				$base = (float) ( $cart_item['line_total'] ?? 0 );
+				$net += $base;
+				$product = $cart_item['data'] ?? null;
+				if ( $product instanceof WC_Product && $product->is_taxable() ) {
+					$tax += array_sum( WC_Tax::calc_tax( $base, WC_Tax::get_rates( $product->get_tax_class(), $cart->get_customer() ), false ) );
+				}
 			}
+			$net += (float) $cart->get_shipping_total();
+			if ( wc_tax_enabled() && ! $cart->get_customer()->get_is_vat_exempt() ) {
+				$tax += array_sum( WC_Tax::calc_tax( (float) $cart->get_shipping_total(), WC_Tax::get_shipping_tax_rates( null, $cart->get_customer() ), false ) );
+			}
+			foreach ( $this->get_fee_lines() as $adjustment ) {
+				if ( (string) ( $adjustment['id'] ?? '' ) === (string) ( $line['id'] ?? '' ) ) {
+					break;
+				}
+				if ( 'discount' === ( $adjustment['type'] ?? '' ) ) {
+					continue;
+				}
+				$base = $this->get_fee_line_total( $adjustment, $cart );
+				$net   += $base;
+				if ( wc_tax_enabled() && ! $cart->get_customer()->get_is_vat_exempt() ) {
+					$tax += array_sum( WC_Tax::calc_tax( $base, WC_Tax::get_rates( (string) $adjustment['tax_class'], $cart->get_customer() ), false ) );
+				}
+			}
+			$tax_multiplier = max( 1, $net > 0 ? ( $net + $tax ) / $net : 1 );
+			$discount_net   = $this->snap_net_to_gross( $amount / $tax_multiplier, $amount, fn( float $rounded_net ): float => $rounded_net * ( $tax_multiplier - 1 ) );
 
-			$tax_multiplier = $subtotal_inc > 0 ? $subtotal_inc / $subtotal_ex : 1;
-			return round( min( $subtotal_ex, $amount / max( 1, $tax_multiplier ) ), wc_get_price_decimals() );
+			return min( $subtotal_ex, $discount_net );
 		}
 
 		return round( min( $subtotal_ex, $amount ), wc_get_price_decimals() );
@@ -1025,6 +1520,14 @@ class Minimal_POS_Cart_Service {
 		$type             = (string) ( $line['type'] ?? 'fee' );
 		$amount_type      = $this->sanitize_fee_line_amount_type( (string) ( $line['amount_type'] ?? '' ), $type );
 		$display_amount   = $this->get_fee_line_display_amount( $line, $effective_amount );
+		$calculated_fees  = $cart->get_fees();
+		$calculated_fee   = $calculated_fees[ $line['id'] ] ?? null;
+		if ( $calculated_fee ) {
+			$effective_amount = abs( (float) $calculated_fee->total );
+			$display_amount   = 'fixed_incl_tax' === $amount_type
+				? abs( (float) $calculated_fee->total + (float) $calculated_fee->tax )
+				: $effective_amount;
+		}
 		$signed_amount    = 'discount' === $type ? ( 0 - $display_amount ) : $display_amount;
 
 		$line['effective_amount'] = $effective_amount;

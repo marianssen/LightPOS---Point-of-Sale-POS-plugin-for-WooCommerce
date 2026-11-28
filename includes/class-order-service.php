@@ -50,6 +50,27 @@ class Minimal_POS_Order_Service {
 	public function register_hooks(): void {
 		add_action( 'init', [ $this, 'register_order_status' ] );
 		add_filter( 'wc_order_statuses', [ $this, 'register_order_status_label' ] );
+		add_action( 'woocommerce_admin_order_data_after_order_details', [ $this, 'render_bank_reference_in_admin' ] );
+	}
+
+	/**
+	 * Show the POS bank-payment reference in the WooCommerce order editor.
+	 *
+	 * @param WC_Order $order Order being edited.
+	 * @return void
+	 */
+	public function render_bank_reference_in_admin( WC_Order $order ): void {
+		$reference = (string) $order->get_meta( '_minimal_pos_bank_reference', true );
+
+		if ( ! preg_match( '/^[1-9][0-9]{9}$/', $reference ) ) {
+			return;
+		}
+		?>
+		<p class="form-field form-field-wide minimal-pos-bank-reference">
+			<strong><?php esc_html_e( 'Variabilní symbol', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?>:</strong>
+			<?php echo esc_html( $reference ); ?>
+		</p>
+		<?php
 	}
 
 	/**
@@ -172,7 +193,7 @@ class Minimal_POS_Order_Service {
 				continue;
 			}
 
-			$custom_meta[ $meta_key ] = (string) $order->get_meta( $meta_key, true );
+			$custom_meta[ $meta_key ] = Minimal_POS_Customer_Service::get_order_customer_meta( $order, $meta_key );
 		}
 
 		$customer = [
@@ -206,7 +227,7 @@ class Minimal_POS_Order_Service {
 			'custom_meta'  => $custom_meta,
 		];
 
-		return [
+		$data = [
 			'order_id'                 => $order->get_id(),
 			'order_number'             => $order->get_order_number(),
 			'status'                   => 'wc-' . $order->get_status(),
@@ -216,20 +237,51 @@ class Minimal_POS_Order_Service {
 			'total_html'               => $order->get_formatted_order_total(),
 			'currency'                 => $order->get_currency(),
 			'payment_method'           => $order->get_payment_method_title(),
+			'bank_reference'           => (string) $order->get_meta( '_minimal_pos_bank_reference', true ),
 			'billing_email'            => $order->get_billing_email(),
-			'invoice_email'            => $order->get_billing_email(),
+			'invoice_email'            => self::get_invoice_email( $order ),
 			'customer_id'              => $order->get_customer_id(),
 			'customer'                 => $customer,
 			'line_items'               => $this->get_line_items_payload( $order ),
+			'coupon_lines'             => $this->get_coupon_lines_payload( $order ),
 			'refunded_total_html'      => wc_price( (float) $order->get_total_refunded(), [ 'currency' => $order->get_currency() ] ),
 			'remaining_refund_amount'  => (float) $order->get_remaining_refund_amount(),
 			'remaining_refund_html'    => wc_price( (float) $order->get_remaining_refund_amount(), [ 'currency' => $order->get_currency() ] ),
 			'can_cancel'               => ! $order->has_status( [ 'cancelled', 'refunded' ] ),
 			'can_refund'               => (float) $order->get_remaining_refund_amount() > 0,
-			'can_resend_invoice'       => true,
 			'can_print_receipt'        => 'yes' === $this->settings->get( 'receipt_printing' ),
 			'receipt_url'              => 'yes' === $this->settings->get( 'receipt_printing' ) ? Minimal_POS_Router::get_receipt_url( $order->get_id() ) : '',
+			...Minimal_POS_WCPDF_Invoice_Integration::get_invoice_action( $order ),
 		];
+
+		/**
+		 * Filters the POS order-detail response payload.
+		 *
+		 * Used by the same add-ons that filter `minimal_pos_checkout_response`, so
+		 * the order-detail dialog and the checkout-complete dialog always agree.
+		 *
+		 * @param array<string,mixed> $data POS order-detail payload.
+		 * @param WC_Order            $order Order object.
+		 */
+		return apply_filters( 'minimal_pos_order_response', $data, $order );
+	}
+
+	/**
+	 * Email to prefill for sending the invoice: the order's billing email, falling
+	 * back to the linked customer's account email.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return string
+	 */
+	public static function get_invoice_email( WC_Order $order ): string {
+		$email = (string) $order->get_billing_email();
+
+		if ( '' === $email && $order->get_customer_id() ) {
+			$user  = get_userdata( $order->get_customer_id() );
+			$email = $user ? (string) $user->user_email : '';
+		}
+
+		return sanitize_email( $email );
 	}
 
 	/**
@@ -266,7 +318,7 @@ class Minimal_POS_Order_Service {
 
 			$method = 'set_billing_' . $field;
 			if ( method_exists( $order, $method ) ) {
-				$order->{$method}( $this->sanitize_order_customer_field_value( $field, $billing[ $field ] ) );
+				$order->{$method}( 'state' === $field ? Minimal_POS_Customer_Service::normalize_state( (string) $order->get_billing_country(), $billing[ $field ] ) : $this->sanitize_order_customer_field_value( $field, $billing[ $field ] ) );
 			}
 		}
 
@@ -277,7 +329,13 @@ class Minimal_POS_Order_Service {
 
 			$method = 'set_shipping_' . $field;
 			if ( method_exists( $order, $method ) ) {
-				$order->{$method}( sanitize_text_field( (string) $shipping[ $field ] ) );
+				if ( 'country' === $field ) {
+					$order->{$method}( Minimal_POS_Customer_Service::normalize_country( $shipping[ $field ] ) );
+				} elseif ( 'state' === $field ) {
+					$order->{$method}( Minimal_POS_Customer_Service::normalize_state( (string) $order->get_shipping_country(), $shipping[ $field ] ) );
+				} else {
+					$order->{$method}( sanitize_text_field( (string) $shipping[ $field ] ) );
+				}
 			}
 		}
 
@@ -288,7 +346,7 @@ class Minimal_POS_Order_Service {
 				continue;
 			}
 
-			$order->update_meta_data( $meta_key, sanitize_text_field( (string) $custom_meta[ $meta_key ] ) );
+			Minimal_POS_Customer_Service::set_order_customer_meta( $order, $meta_key, sanitize_text_field( (string) $custom_meta[ $meta_key ] ) );
 		}
 
 		$order->save();
@@ -319,11 +377,37 @@ class Minimal_POS_Order_Service {
 			throw new InvalidArgumentException( esc_html__( 'This order can no longer be cancelled.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
+		// A cancellation after an invoice was issued must be represented by a
+		// WooCommerce refund. Besides preserving the original invoice, this gives
+		// PDF Invoices & Packing Slips the WC_Order_Refund it requires to create a
+		// credit note. Uninvoiced orders remain ordinary status-only cancellations.
+		$invoice_action = Minimal_POS_WCPDF_Invoice_Integration::get_invoice_action( $order );
+		if ( ! empty( $invoice_action['can_print_invoice'] ) && (float) $order->get_remaining_refund_amount() > 0 ) {
+			return $this->refund_order(
+				$order_id,
+				[
+					'reason'        => esc_html__( 'Cancelled from LightPOS.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
+					'restock_items' => true,
+					'line_items'    => $this->get_full_refund_line_items( $order ),
+				]
+			);
+		}
+
+		$previous_status = $order->get_status();
+
 		$order->update_status(
 			'cancelled',
 			esc_html__( 'Cancelled from LightPOS.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
 			true
 		);
+
+		// WooCommerce already emails administrators for processing/on-hold orders
+		// cancelled through update_status(). Its built-in email has no trigger for
+		// LightPOS's pos-completed status (or completed/pending), so dispatch it
+		// once here for those transitions.
+		if ( ! in_array( $previous_status, [ 'processing', 'on-hold' ], true ) ) {
+			$this->email_service->send_cancelled_order_notice( $order );
+		}
 
 		$updated = $this->get_order( $order_id );
 
@@ -335,6 +419,37 @@ class Minimal_POS_Order_Service {
 	}
 
 	/**
+	 * Build an itemised manual refund for every remaining amount on an order.
+	 *
+	 * @param WC_Order $order Order being cancelled after invoicing.
+	 * @return array<int,array<string,float>>
+	 */
+	private function get_full_refund_line_items( WC_Order $order ): array {
+		$line_items = [];
+
+		foreach ( $order->get_items( [ 'line_item', 'fee', 'shipping' ] ) as $item ) {
+			$remaining_total = (float) $item->get_total() + (float) $order->get_total_refunded_for_item( $item->get_id() );
+			$remaining_tax   = 0.0;
+
+			foreach ( (array) ( $item->get_taxes()['total'] ?? [] ) as $tax_id => $tax_total ) {
+				$remaining_tax += (float) $tax_total + (float) $order->get_tax_refunded_for_item( $item->get_id(), $tax_id );
+			}
+
+			$line = [
+				'refund_amount' => (float) wc_format_decimal( max( 0, $remaining_total + $remaining_tax ) ),
+			];
+
+			if ( $item instanceof WC_Order_Item_Product ) {
+				$line['qty'] = max( 0, (float) $item->get_quantity() + (float) $order->get_qty_refunded_for_item( $item->get_id() ) );
+			}
+
+			$line_items[ $item->get_id() ] = $line;
+		}
+
+		return $line_items;
+	}
+
+	/**
 	 * Refund POS order.
 	 *
 	 * @param int                $order_id Order ID.
@@ -342,6 +457,11 @@ class Minimal_POS_Order_Service {
 	 * @return array<string,mixed>
 	 */
 	public function refund_order( int $order_id, array $data ): array {
+		$refund = fn() => $this->refund_order_locked($order_id, $data);
+		return class_exists('WCMS_Inventory') ? WCMS_Inventory::atomic($refund) : $refund();
+	}
+
+	private function refund_order_locked(int $order_id, array $data): array {
 		$order = $this->get_pos_order( $order_id );
 
 		if ( ! $order ) {
@@ -354,12 +474,97 @@ class Minimal_POS_Order_Service {
 			throw new InvalidArgumentException( esc_html__( 'There is no refundable amount left for this order.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
-		$raw_amount = isset( $data['amount'] ) ? (string) $data['amount'] : '';
-		$amount     = '' !== $raw_amount ? (float) wc_format_decimal( $raw_amount ) : $remaining;
 		$reason     = sanitize_text_field( (string) ( $data['reason'] ?? '' ) );
 
-		if ( $amount <= 0 || $amount > $remaining ) {
-			throw new InvalidArgumentException( esc_html__( 'Please provide a valid refund amount.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+		$restock = filter_var($data['restock_items'] ?? false, FILTER_VALIDATE_BOOLEAN);
+		$line_items = [];
+		$amount = 0.0;
+		$has_restockable_items = false;
+		if (isset($data['line_items']) && !is_array($data['line_items'])) {
+			throw new InvalidArgumentException(__('Invalid refund quantities.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+		}
+		foreach (($data['line_items'] ?? []) as $item_id => $line) {
+			$item = $order->get_item(absint($item_id));
+			if (!is_array($line) || !($item instanceof WC_Order_Item_Product || $item instanceof WC_Order_Item_Fee || $item instanceof WC_Order_Item_Shipping)) {
+				throw new InvalidArgumentException(__('Invalid refund quantities.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+			}
+
+			$qty = 0.0;
+			$remaining_qty = 0.0;
+			if ($item instanceof WC_Order_Item_Product) {
+				$raw_qty = $line['qty'] ?? null;
+				if (!is_numeric($raw_qty) || !is_finite((float) $raw_qty) || (float) $raw_qty < 0) {
+					throw new InvalidArgumentException(__('Invalid refund quantities.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+				}
+				$qty = (float) $raw_qty;
+				$remaining_qty = max(0, (float) $item->get_quantity() + (float) $order->get_qty_refunded_for_item($item->get_id()));
+				if ($qty > $remaining_qty) {
+					throw new InvalidArgumentException(__('Refund quantity exceeds the remaining item quantity.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+				}
+			}
+
+			$raw_refund_amount = $line['refund_amount'] ?? null;
+			if (null !== $raw_refund_amount && (!is_numeric($raw_refund_amount) || !is_finite((float) $raw_refund_amount) || (float) $raw_refund_amount < 0)) {
+				throw new InvalidArgumentException(__('Refund amount exceeds the selected item quantity.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+			}
+
+			if ($qty > 0 || (null !== $raw_refund_amount && (float) $raw_refund_amount > 0)) {
+				if ($item instanceof WC_Order_Item_Product && $qty > 0) {
+					$has_restockable_items = true;
+				}
+				// WooCommerce stores prior refunds as negative values. Adding them gives
+				// the still-refundable, post-discount net amount for this order item.
+				$remaining_total = (float) $item->get_total() + (float) $order->get_total_refunded_for_item($item->get_id());
+				$remaining_tax_total = 0.0;
+				foreach ((array) ($item->get_taxes()['total'] ?? []) as $tax_id => $tax_total) {
+					$remaining_tax_total += (float) $tax_total + (float) $order->get_tax_refunded_for_item($item->get_id(), $tax_id);
+				}
+				$remaining_amount = $remaining_total + $remaining_tax_total;
+				$max_refund_amount = (float) wc_format_decimal($remaining_amount);
+
+				if (null !== $raw_refund_amount) {
+					$refund_amount = (float) wc_format_decimal((float) $raw_refund_amount);
+					if ($refund_amount - $max_refund_amount > 0.0001) {
+						throw new InvalidArgumentException(__('Refund amount exceeds the selected item quantity.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+					}
+					$amount_ratio = $remaining_amount > 0 ? $refund_amount / $remaining_amount : 0;
+					$refund_total = (float) wc_format_decimal($remaining_total * $amount_ratio);
+				} else {
+					// Keep accepting the former net-amount field for integrations using the
+					// initial itemised refund API.
+					$max_refund_total = (float) wc_format_decimal($remaining_total * ($qty / $remaining_qty));
+					$raw_refund_total = is_array($line) ? ($line['refund_total'] ?? null) : null;
+					$refund_total = null === $raw_refund_total
+						? $max_refund_total
+						: (is_numeric($raw_refund_total) && is_finite((float) $raw_refund_total) ? (float) wc_format_decimal((float) $raw_refund_total) : -1.0);
+
+					if ($refund_total <= 0 || $refund_total - $max_refund_total > 0.0001) {
+						throw new InvalidArgumentException(__('Refund amount exceeds the selected item quantity.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+					}
+					$amount_ratio = $remaining_total > 0 ? $refund_total / $remaining_total : 0;
+				}
+
+				// Keep tax in proportion to the edited per-item refund amount. This
+				// produces WooCommerce refund lines, never a global order discount.
+				$refund_tax = [];
+				foreach ((array) ($item->get_taxes()['total'] ?? []) as $tax_id => $tax_total) {
+					$remaining_tax = (float) $tax_total + (float) $order->get_tax_refunded_for_item($item->get_id(), $tax_id);
+					$refund_tax[$tax_id] = (float) wc_format_decimal($remaining_tax * $amount_ratio);
+				}
+				$line_items[$item->get_id()] = [
+					'qty' => $qty,
+					'refund_total' => $refund_total,
+					'refund_tax' => array_filter($refund_tax),
+				];
+				$amount += $refund_total + array_sum($refund_tax);
+			}
+		}
+		if (!$line_items) {
+			throw new InvalidArgumentException(__('Select at least one item to refund.', 'lightpos-point-of-sale-pos-for-woocommerce'));
+		}
+		$amount = (float) wc_format_decimal($amount);
+		if ($amount - $remaining > 0.0001) {
+			throw new InvalidArgumentException(__('Calculated refund amount is invalid.', 'lightpos-point-of-sale-pos-for-woocommerce'));
 		}
 
 		$refund = wc_create_refund(
@@ -368,7 +573,8 @@ class Minimal_POS_Order_Service {
 				'amount'         => $amount,
 				'reason'         => $reason,
 				'refund_payment' => false,
-				'restock_items'  => true,
+				'restock_items'  => $restock && $has_restockable_items,
+				'line_items'     => $line_items,
 			]
 		);
 
@@ -401,6 +607,15 @@ class Minimal_POS_Order_Service {
 
 		if ( ! $order ) {
 			throw new InvalidArgumentException( esc_html__( 'POS order not found.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+		}
+
+		$invoice_action = Minimal_POS_WCPDF_Invoice_Integration::get_invoice_action( $order );
+		if ( empty( $invoice_action['can_send_invoice'] ) ) {
+			if ( 'sending_disabled' === ( $invoice_action['invoice_status'] ?? '' ) ) {
+				throw new InvalidArgumentException( esc_html__( 'PDF invoice sending is disabled in LightPOS settings.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+			}
+
+			throw new InvalidArgumentException( esc_html__( 'The invoice is not available.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
 		$email = $email ? sanitize_email( $email ) : $order->get_billing_email();
@@ -460,7 +675,55 @@ class Minimal_POS_Order_Service {
 	}
 
 	/**
+	 * Base wc_get_orders() arguments restricting results to POS orders.
+	 *
+	 * The marker is applied inside the data-store-aware query so ordinary storefront
+	 * orders are never hydrated. wc_get_orders() maps `meta_query` to both legacy
+	 * post storage and HPOS tables.
+	 *
+	 * @param string[] $statuses Status filters without wc- prefix.
+	 * @return array<string,mixed>
+	 */
+	private function get_pos_order_query_args( array $statuses ): array {
+		$args = [
+			'type'    => 'shop_order',
+			'status'  => $statuses,
+			'orderby' => 'date',
+			'order'   => 'DESC',
+		];
+
+		// HPOS documents `meta_query`; legacy post storage (WooCommerce 9.2+) rejects it
+		// with a doing-it-wrong notice but natively supports `meta_key`/`meta_value`.
+		if ( $this->is_hpos_enabled() ) {
+			$args['meta_query'] = [
+				[
+					'key'   => '_minimal_pos_order',
+					'value' => 'yes',
+				],
+			];
+		} else {
+			$args['meta_key']   = '_minimal_pos_order';
+			$args['meta_value'] = 'yes';
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Whether WooCommerce High-Performance Order Storage is the active order store.
+	 *
+	 * @return bool
+	 */
+	private function is_hpos_enabled(): bool {
+		return class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' )
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	}
+
+	/**
 	 * Get order statuses that exist on POS orders.
+	 *
+	 * One POS-marker-constrained, single-row, ID-only query per status. No order
+	 * is hydrated and nothing is scanned in PHP.
 	 *
 	 * @return string[]
 	 */
@@ -468,14 +731,17 @@ class Minimal_POS_Order_Service {
 		$available = [];
 
 		foreach ( wc_get_order_statuses() as $status_key => $label ) {
-			$result = $this->get_paginated_pos_orders(
-				[ $this->normalize_status_key( $status_key ) ],
-				'',
-				1,
-				1
+			$ids = wc_get_orders(
+				array_merge(
+					$this->get_pos_order_query_args( [ $this->normalize_status_key( $status_key ) ] ),
+					[
+						'limit'  => 1,
+						'return' => 'ids',
+					]
+				)
 			);
 
-			if ( $result['total'] > 0 ) {
+			if ( ! empty( $ids ) ) {
 				$available[] = (string) $status_key;
 			}
 		}
@@ -486,6 +752,10 @@ class Minimal_POS_Order_Service {
 	/**
 	 * Get paginated POS-only orders with a hard server-side filter.
 	 *
+	 * Without a search term, the database pages and counts POS orders directly. With
+	 * a search term the same POS-only query is scanned in batches (the existing
+	 * match semantics are PHP-side), but only POS orders are ever hydrated.
+	 *
 	 * @param string[] $statuses Status filters without wc- prefix.
 	 * @param string   $search Search term.
 	 * @param int      $page Page number.
@@ -493,39 +763,57 @@ class Minimal_POS_Order_Service {
 	 * @return array{orders: array<int,WC_Order>, total: int}
 	 */
 	private function get_paginated_pos_orders( array $statuses, string $search, int $page, int $per_page ): array {
+		$base_args = $this->get_pos_order_query_args( $statuses );
+
+		if ( '' === $search ) {
+			$result = wc_get_orders(
+				array_merge(
+					$base_args,
+					[
+						'limit'    => $per_page,
+						'page'     => $page,
+						'paginate' => true,
+					]
+				)
+			);
+
+			$orders = isset( $result->orders ) ? (array) $result->orders : (array) $result;
+
+			return [
+				// Defence in depth: the marker is already in the query.
+				'orders' => array_values(
+					array_filter(
+						$orders,
+						fn( $order ): bool => $order instanceof WC_Order && $this->is_pos_order( $order )
+					)
+				),
+				'total'  => isset( $result->total ) ? (int) $result->total : count( $orders ),
+			];
+		}
+
 		$offset        = ( $page - 1 ) * $per_page;
 		$matched_total = 0;
 		$collected     = [];
 		$query_page    = 1;
 		$query_limit   = max( 50, $per_page * 5 );
-		$processed_all = false;
 
-		while ( ! $processed_all && count( $collected ) < $per_page ) {
+		do {
 			$result = wc_get_orders(
-				[
-					'limit'    => $query_limit,
-					'page'     => $query_page,
-					'paginate' => true,
-					'type'     => 'shop_order',
-					'orderby'  => 'date',
-					'order'    => 'DESC',
-					'status'   => $statuses,
-				]
+				array_merge(
+					$base_args,
+					[
+						'limit'    => $query_limit,
+						'page'     => $query_page,
+						'paginate' => true,
+					]
+				)
 			);
 
-			$orders = isset( $result->orders ) ? $result->orders : (array) $result;
+			$orders = isset( $result->orders ) ? (array) $result->orders : (array) $result;
 			$total  = isset( $result->total ) ? (int) $result->total : count( $orders );
 
-			if ( empty( $orders ) ) {
-				break;
-			}
-
 			foreach ( $orders as $order ) {
-				if ( ! $order instanceof WC_Order || ! $this->is_pos_order( $order ) ) {
-					continue;
-				}
-
-				if ( '' !== $search && ! $this->order_matches_search( $order, $search ) ) {
+				if ( ! $order instanceof WC_Order || ! $this->is_pos_order( $order ) || ! $this->order_matches_search( $order, $search ) ) {
 					continue;
 				}
 
@@ -536,47 +824,9 @@ class Minimal_POS_Order_Service {
 				++$matched_total;
 			}
 
-			$processed_all = $query_page * $query_limit >= $total;
+			$processed_all = empty( $orders ) || $query_page * $query_limit >= $total;
 			++$query_page;
-		}
-
-		if ( ! $processed_all ) {
-			while ( ! $processed_all ) {
-				$result = wc_get_orders(
-					[
-						'limit'    => $query_limit,
-						'page'     => $query_page,
-						'paginate' => true,
-						'type'     => 'shop_order',
-						'orderby'  => 'date',
-						'order'    => 'DESC',
-						'status'   => $statuses,
-					]
-				);
-
-				$orders = isset( $result->orders ) ? $result->orders : (array) $result;
-				$total  = isset( $result->total ) ? (int) $result->total : count( $orders );
-
-				if ( empty( $orders ) ) {
-					break;
-				}
-
-				foreach ( $orders as $order ) {
-					if ( ! $order instanceof WC_Order || ! $this->is_pos_order( $order ) ) {
-						continue;
-					}
-
-					if ( '' !== $search && ! $this->order_matches_search( $order, $search ) ) {
-						continue;
-					}
-
-					++$matched_total;
-				}
-
-				$processed_all = $query_page * $query_limit >= $total;
-				++$query_page;
-			}
-		}
+		} while ( ! $processed_all );
 
 		return [
 			'orders' => $collected,
@@ -594,6 +844,10 @@ class Minimal_POS_Order_Service {
 	private function sanitize_order_customer_field_value( string $field, $value ): string {
 		if ( 'email' === $field ) {
 			return sanitize_email( (string) $value );
+		}
+
+		if ( 'country' === $field ) {
+			return Minimal_POS_Customer_Service::normalize_country( $value );
 		}
 
 		return sanitize_text_field( (string) $value );
@@ -676,16 +930,62 @@ class Minimal_POS_Order_Service {
 	private function get_line_items_payload( WC_Order $order ): array {
 		$items = [];
 
-		foreach ( $order->get_items() as $item ) {
+		foreach ( $order->get_items( [ 'line_item', 'fee', 'shipping' ] ) as $item ) {
+			$refundable_tax = 0.0;
+			foreach ( (array) ( $item->get_taxes()['total'] ?? [] ) as $tax_id => $tax_total ) {
+				$refundable_tax += (float) $tax_total + (float) $order->get_tax_refunded_for_item( $item->get_id(), $tax_id );
+			}
+
+			$item_total = (float) $item->get_total();
+			$item_tax = (float) $item->get_total_tax();
 			$items[] = [
+				'item_id'       => $item->get_id(),
+				'type'          => $item instanceof WC_Order_Item_Product ? 'product' : ($item instanceof WC_Order_Item_Fee ? 'fee' : 'shipping'),
+				'refundable_quantity' => $item instanceof WC_Order_Item_Product ? max(0, (float) $item->get_quantity() + (float) $order->get_qty_refunded_for_item($item->get_id())) : null,
+				'refundable_amount' => max(0, (float) $item->get_total() + (float) $order->get_total_refunded_for_item($item->get_id())),
+				'refundable_tax' => max(0, $refundable_tax),
 				'name'          => $item->get_name(),
 				'quantity'      => (string) $item->get_quantity(),
-				'total_html'    => wc_price( (float) $item->get_total(), [ 'currency' => $order->get_currency() ] ),
+				'total_html'    => wc_price( $item_total, [ 'currency' => $order->get_currency() ] ),
+				'tax_html'      => wc_price( $item_tax, [ 'currency' => $order->get_currency() ] ),
+				'total_including_tax_html' => wc_price( $item_total + $item_tax, [ 'currency' => $order->get_currency() ] ),
+				// Order detail shows products before discount codes so the listed lines add up
+				// to the order total together with the separate discount code lines.
+				'display_tax_html'         => wc_price( $item instanceof WC_Order_Item_Product ? (float) $item->get_subtotal_tax() : $item_tax, [ 'currency' => $order->get_currency() ] ),
+				'display_total_html'       => wc_price( $item instanceof WC_Order_Item_Product ? (float) $item->get_subtotal() + (float) $item->get_subtotal_tax() : $item_total + $item_tax, [ 'currency' => $order->get_currency() ] ),
 				'meta_summary'  => wc_display_item_meta( $item, [ 'echo' => false ] ),
 			];
 		}
 
 		return $items;
+	}
+
+	/**
+	 * Discount codes applied to the order, for display only (not refundable lines).
+	 *
+	 * @param WC_Order $order Order.
+	 * @return array<int,array<string,string>>
+	 */
+	private function get_coupon_lines_payload( WC_Order $order ): array {
+		$lines = [];
+
+		foreach ( $order->get_items( 'coupon' ) as $coupon ) {
+			$discount     = (float) $coupon->get_discount();
+			$discount_tax = (float) $coupon->get_discount_tax();
+			// Codes that discounted nothing natively (for example custom-product-only
+			// sales) are already shown as their own discount line.
+			if ( $discount + $discount_tax <= 0 ) {
+				continue;
+			}
+
+			$lines[] = [
+				'name'                     => __( 'Discount code', 'lightpos-point-of-sale-pos-for-woocommerce' ) . ': ' . $coupon->get_code(),
+				'tax_html'                 => wc_price( -$discount_tax, [ 'currency' => $order->get_currency() ] ),
+				'total_including_tax_html' => wc_price( -( $discount + $discount_tax ), [ 'currency' => $order->get_currency() ] ),
+			];
+		}
+
+		return $lines;
 	}
 
 	/**

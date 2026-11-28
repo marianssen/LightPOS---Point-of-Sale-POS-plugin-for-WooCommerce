@@ -179,6 +179,10 @@ class Minimal_POS_Plugin {
 		$this->assets->register_hooks();
 		$this->rest_controller->register_hooks();
 		$this->boot_integrations();
+		Minimal_POS_Profiler::register_hooks();
+		Minimal_POS_Tax_Location::register_hooks();
+		Minimal_POS_Payment_Labels::register_hooks();
+		Minimal_POS_WCPDF_Invoice_Integration::register_hooks();
 
 		// Prevent duplicate role registration and duplicate action callbacks when
 		// another plugin or test bootstrap calls boot more than once.

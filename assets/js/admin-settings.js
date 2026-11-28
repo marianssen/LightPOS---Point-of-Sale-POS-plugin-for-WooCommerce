@@ -15,13 +15,48 @@
 		const addCustomerMetaButton = document.getElementById('minimal-pos-add-customer-meta-field');
 		const customerMetaTemplate = document.getElementById('minimal-pos-customer-meta-row-template');
 		let mediaFrame = null;
+		const tabButtons = Array.from(document.querySelectorAll('[data-minimal-pos-tab-button]'));
+		const tabRows = Array.from(document.querySelectorAll('[data-minimal-pos-tab]'));
+		let activeSettingsTab = tabButtons.length ? tabButtons[0].dataset.minimalPosTabButton : '';
 
-		if (!$toggle.length) {
-			return;
+		function selectSettingsTab(tab) {
+			activeSettingsTab = tab;
+			try { window.localStorage.setItem('minimalPosAdminSettingsTab', tab); } catch (error) {}
+			tabButtons.forEach(function (button) {
+				const active = button.dataset.minimalPosTabButton === tab;
+				button.classList.toggle('is-active', active);
+				button.setAttribute('aria-selected', active ? 'true' : 'false');
+			});
+			tabRows.forEach(function (row) {
+				row.hidden = row.dataset.minimalPosTab !== tab;
+			});
+			syncReceiptSettingsVisibility();
+		}
+
+		tabButtons.forEach(function (button) {
+			button.addEventListener('click', function () {
+				selectSettingsTab(button.dataset.minimalPosTabButton);
+			});
+		});
+		if (tabButtons.length) {
+			let savedTab = '';
+			try { savedTab = window.localStorage.getItem('minimalPosAdminSettingsTab') || ''; } catch (error) {}
+			selectSettingsTab(tabButtons.some(function (button) { return button.dataset.minimalPosTabButton === savedTab; }) ? savedTab : tabButtons[0].dataset.minimalPosTabButton);
+		}
+
+		const qrToggle = document.getElementById('minimal-pos-qr-payments-enabled');
+		const qrFields = document.querySelectorAll('.minimal-pos-qr-settings-fields');
+		if (qrToggle && qrFields.length) {
+			const syncQrFields = function () { qrFields.forEach(function (field) { field.hidden = !qrToggle.checked; }); };
+			qrToggle.addEventListener('change', syncQrFields);
+			syncQrFields();
 		}
 
 		function syncReceiptSettingsVisibility() {
-			$rows.toggle($toggle.is(':checked'));
+			$rows.each(function () {
+				this.hidden = !$toggle.is(':checked') || activeSettingsTab !== 'receipts';
+				this.style.display = '';
+			});
 		}
 
 		function syncPreview(url) {
@@ -35,9 +70,11 @@
 			$preview.attr('hidden', 'hidden');
 		}
 
-		$toggle.on('change', syncReceiptSettingsVisibility);
-		syncReceiptSettingsVisibility();
-		syncPreview($input.val());
+		if ($toggle.length) {
+			$toggle.on('change', syncReceiptSettingsVisibility);
+			syncReceiptSettingsVisibility();
+			syncPreview($input.val());
+		}
 
 		$selectButton.on('click', function (event) {
 			event.preventDefault();
@@ -88,6 +125,11 @@
 				if (tbody) {
 					tbody.insertAdjacentHTML('beforeend', markup);
 					customerMetaTable.setAttribute('data-next-index', String(index + 1));
+					const newRow = tbody.lastElementChild;
+					const firstInput = newRow ? newRow.querySelector('input') : null;
+					if (firstInput) {
+						firstInput.focus();
+					}
 				}
 			});
 
@@ -100,6 +142,7 @@
 				const row = button.closest('tr');
 				if (row) {
 					row.remove();
+					addCustomerMetaButton.focus();
 				}
 			});
 		}

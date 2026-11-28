@@ -1,16 +1,84 @@
-.toplevel_page_lightpos-point-of-sale-pos-for-woocommerce .form-table th,
-.toplevel_page_lightpos-point-of-sale-pos-for-woocommerce .form-table th,
-.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .form-table th,
+.minimal-pos-admin-settings {
+	max-width: 1100px;
+	margin-top: 24px;
+}
+
+.minimal-pos-admin-settings > h1 {
+	margin-bottom: 16px;
+}
+
+.minimal-pos-admin-settings form {
+	margin-top: 20px;
+	padding: 24px 28px 28px;
+	border: 1px solid #d8dde5;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 3px 10px rgba(16, 24, 40, 0.05);
+}
+
+.minimal-pos-settings-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: -24px -28px 20px;
+	padding: 12px 16px 0;
+	border-bottom: 1px solid #d8dde5;
+	background: #f7f8fa;
+	border-radius: 10px 10px 0 0;
+}
+
+.minimal-pos-settings-tab {
+	margin: 0;
+	padding: 10px 14px 12px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: transparent;
+	color: #3c434a;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.minimal-pos-settings-tab:hover,
+.minimal-pos-settings-tab:focus {
+	color: #2271b1;
+}
+
+.minimal-pos-settings-tab.is-active {
+	border-bottom-color: #2271b1;
+	color: #135e96;
+}
+
+.minimal-pos-admin-settings .form-table {
+	margin-top: 0;
+}
+
+.minimal-pos-admin-settings .form-table tr[hidden] {
+	display: none;
+}
+
+.minimal-pos-qr-settings-fields {
+	margin-top: 16px;
+	padding: 16px;
+	border-left: 3px solid #2271b1;
+	background: #f6f7f7;
+}
+
+.minimal-pos-qr-settings-fields h3 { margin: 0 0 12px; }
+.minimal-pos-qr-settings-fields label { display: grid; gap: 6px; font-weight: 600; }
+.minimal-pos-qr-settings-fields p { margin: 0 0 14px; }
+.minimal-pos-qr-settings-fields p:last-child { margin-bottom: 0; }
+
+.minimal-pos-admin-settings .form-table th,
 .woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .form-table th {
 	width: 240px;
 }
 
-.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .description,
+.minimal-pos-admin-settings .description,
 .woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .description {
 	max-width: 48rem;
 }
 
-.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-field,
+.minimal-pos-admin-settings .minimal-pos-media-field,
 .woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-field {
 	display: flex;
 	flex-wrap: wrap;
@@ -18,12 +86,12 @@
 	align-items: center;
 }
 
-.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-preview,
+.minimal-pos-admin-settings .minimal-pos-media-preview,
 .woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-preview {
 	margin-top: 12px;
 }
 
-.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-preview img,
+.minimal-pos-admin-settings .minimal-pos-media-preview img,
 .woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .minimal-pos-media-preview img {
 	display: block;
 	max-width: 180px;
@@ -35,14 +103,17 @@
 }
 
 
-#minimal-pos-receipt-logo-preview {
+.minimal-pos-admin-settings #minimal-pos-receipt-logo-preview,
+.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce #minimal-pos-receipt-logo-preview {
 	margin-top: 16px;
 }
 
-p.description {
+.minimal-pos-admin-settings p.description,
+.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce p.description {
 	margin-bottom: 16px !important;
 }
 
-.form-table th {
+.minimal-pos-admin-settings .form-table th,
+.woocommerce_page_lightpos-point-of-sale-pos-for-woocommerce .form-table th {
 	padding: 15px;
 }

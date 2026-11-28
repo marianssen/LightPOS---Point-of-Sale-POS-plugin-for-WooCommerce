@@ -119,6 +119,19 @@ class Minimal_POS_FOX_Currency_Adapter implements Minimal_POS_Currency_Adapter {
 	}
 
 	/**
+	 * FOX can resolve either a fixed or converted product price.
+	 *
+	 * @param WC_Product $product Product object.
+	 * @param string     $currency Currency code.
+	 * @return bool
+	 */
+	public function has_product_price( WC_Product $product, string $currency ): bool {
+		unset( $currency );
+
+		return '' !== $product->get_price( 'edit' );
+	}
+
+	/**
 	 * Get source key.
 	 *
 	 * @return string

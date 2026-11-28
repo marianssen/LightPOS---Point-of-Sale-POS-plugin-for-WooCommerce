@@ -79,10 +79,16 @@ class Minimal_POS_Checkout_Service {
 		$enabled = (array) $this->settings->get( 'payment_methods' );
 		$map     = [
 			'cash'          => __( 'Cash', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-			'card_terminal' => __( 'Card terminal', 'lightpos-point-of-sale-pos-for-woocommerce' ),
+			'card_terminal' => __( 'Card', 'lightpos-point-of-sale-pos-for-woocommerce' ),
 			'bank_transfer' => __( 'Bank transfer', 'lightpos-point-of-sale-pos-for-woocommerce' ),
 			'other'         => __( 'Other', 'lightpos-point-of-sale-pos-for-woocommerce' ),
 		];
+		$currency = strtoupper( $this->currency_manager->get_current_currency() );
+		$qr_enabled = 'yes' === (string) $this->settings->get( 'qr_payments_enabled' );
+		$has_qr_details = ( 'CZK' === $currency && '' !== (string) $this->settings->get( 'qr_czk_account' ) ) || ( 'EUR' === $currency && '' !== (string) $this->settings->get( 'qr_iban' ) && '' !== (string) $this->settings->get( 'qr_swift' ) );
+		if ( $qr_enabled && $has_qr_details ) {
+			$map['bank_transfer'] = __( 'Bankovní převod / QR platba', 'lightpos-point-of-sale-pos-for-woocommerce' );
+		}
 
 		if ( empty( $enabled ) ) {
 			$enabled = array_keys( $map );
@@ -111,9 +117,9 @@ class Minimal_POS_Checkout_Service {
 	 */
 	public function checkout( array $data ): array {
 		$this->cart_service->ensure_context();
-		WC()->cart->calculate_totals();
+		$this->cart_service->calculate_cart_totals();
 
-		if ( 0 === WC()->cart->get_cart_contents_count() ) {
+		if ( 0 === WC()->cart->get_cart_contents_count() && empty( $this->cart_service->get_custom_items() ) ) {
 			throw new RuntimeException( esc_html__( 'The cart is empty.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
 
@@ -123,6 +129,14 @@ class Minimal_POS_Checkout_Service {
 		if ( ! isset( $methods[ $payment_method ] ) ) {
 			throw new InvalidArgumentException( esc_html__( 'Please choose a valid payment method.', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
 		}
+
+		if (class_exists('WCMS_Cart')) {
+			WCMS_Cart::instance()->validate_quantities(WC()->cart->get_cart(), true, 0);
+		}
+
+		// Refuse the sale before anything (order, EET, invoice, stock, emails) is
+		// created if a taxable line would be recorded without VAT.
+		Minimal_POS_Tax_Guard::verify_cart( $this->cart_service );
 
 		$order = wc_create_order(
 			[
@@ -150,6 +164,7 @@ class Minimal_POS_Checkout_Service {
 						'subtotal_tax' => (float) $cart_item['line_subtotal_tax'],
 						'total'        => (float) $cart_item['line_total'],
 						'tax'          => (float) $cart_item['line_tax'],
+						'tax_data'     => $cart_item['line_tax_data'],
 					],
 				]
 			);
@@ -157,28 +172,31 @@ class Minimal_POS_Checkout_Service {
 			$this->persist_cart_item_meta_to_order_item( $order, $item_id, $cart_item );
 		}
 
-		foreach ( $this->cart_service->get_fee_lines() as $fee_line ) {
-			$fee = new WC_Order_Item_Fee();
-			$fee->set_name( (string) $fee_line['name'] );
-			$amount = $this->cart_service->get_fee_line_total( $fee_line );
-			if ( 'discount' === $fee_line['type'] ) {
-				$amount *= -1;
-			}
-			$fee->set_total( $amount );
-			$fee->set_tax_status( 'taxable' );
-			$fee->set_tax_class( (string) ( $fee_line['tax_class'] ?? '' ) );
-			$order->add_item( $fee );
-		}
-
-		foreach ( $this->cart_service->get_shipping_lines() as $shipping_line ) {
-			$item = new WC_Order_Item_Shipping();
-			$item->set_method_title( (string) $shipping_line['method_title'] );
-			$item->set_total( (float) $shipping_line['amount'] );
+		foreach ( $this->cart_service->get_custom_items() as $custom_item ) {
+			$quantity = max( 1, (int) $custom_item['quantity'] );
+			$gross    = (float) $custom_item['price'] * $quantity;
+			$rates    = wc_tax_enabled() && ! WC()->customer->get_is_vat_exempt() ? WC_Tax::get_rates( (string) $custom_item['tax_class'], WC()->cart->get_customer() ) : [];
+			$taxes    = WC_Tax::calc_tax( $gross, $rates, true );
+			$item     = new WC_Order_Item_Product();
+			$item->set_name( (string) $custom_item['title'] );
+			$item->set_quantity( $quantity );
+			$item->set_tax_class( (string) $custom_item['tax_class'] );
+			$item->set_subtotal( $gross - array_sum( $taxes ) );
+			$item->set_total( $gross - array_sum( $taxes ) );
+			$item->set_taxes( [ 'subtotal' => $taxes, 'total' => $taxes ] );
+			if ( '' !== (string) $custom_item['sku'] ) { $item->add_meta_data( 'SKU', (string) $custom_item['sku'], true ); }
+			// Custom products have no stock. WooCommerce stores this marker on lines whose
+			// stock was already handled, which makes stock plugins (WC Multi Stock
+			// included) skip the line instead of looking for a product to allocate.
+			$item->add_meta_data( '_reduced_stock', $quantity, true );
+			$item->add_meta_data( '_minimal_pos_custom_item', 'yes', true );
 			$order->add_item( $item );
 		}
 
+		$this->copy_cart_adjustments_to_order( $order );
+		WC()->checkout()->create_order_coupon_lines( $order, WC()->cart );
+
 		$selected_customer_id = ! empty( $data['customer_id'] ) ? absint( $data['customer_id'] ) : $this->cart_service->get_selected_customer_id();
-		$manual_email         = sanitize_email( (string) ( $data['manual_receipt_email'] ?? '' ) );
 
 		if ( $selected_customer_id > 0 ) {
 			$customer = $this->customer_service->get_customer( $selected_customer_id );
@@ -186,17 +204,21 @@ class Minimal_POS_Checkout_Service {
 				$order->set_customer_id( $selected_customer_id );
 				$this->apply_customer_data_to_order( $order, $customer );
 			}
-		} elseif ( $manual_email ) {
-			$order->set_billing_email( $manual_email );
 		}
 
 		$order->set_currency( $this->currency_manager->get_current_currency() );
+		$order->set_prices_include_tax( wc_prices_include_tax() );
+		$order->update_meta_data( 'is_vat_exempt', WC()->customer->get_is_vat_exempt() ? 'yes' : 'no' );
 		$order->set_payment_method( $payment_method );
 		$order->set_payment_method_title( $methods[ $payment_method ] );
 		$order->update_meta_data( '_minimal_pos_order', 'yes' );
 		$order->update_meta_data( '_minimal_pos_cashier_id', get_current_user_id() );
 		$order->update_meta_data( '_minimal_pos_cashier_name', wp_get_current_user()->display_name );
 		$order->update_meta_data( '_minimal_pos_currency_source', $this->currency_manager->get_source_key() );
+		$bank_reference = 'bank_transfer' === $payment_method ? $this->cart_service->get_bank_reference() : '';
+		if ( '' !== $bank_reference ) {
+			$order->update_meta_data( '_minimal_pos_bank_reference', $bank_reference );
+		}
 
 		$applied_coupons = WC()->cart->get_applied_coupons();
 		if ( ! empty( $applied_coupons ) ) {
@@ -207,30 +229,28 @@ class Minimal_POS_Checkout_Service {
 			$order->add_order_note( sanitize_textarea_field( (string) $data['order_note'] ) );
 		}
 
+		// Build rate records from the saved cart taxes; do not reprice the sale
+		// using an order address that may differ from the POS tax context.
+		$order->update_taxes();
 		$order->calculate_totals( false );
 		$order->save();
+		$this->assign_default_order_language( $order );
+		try {
+			// Allocate under WCMS's lock before status hooks, receipts or invoices can run.
+			// This repeats the cart check atomically to cover intervening online/POS sales.
+			if (class_exists('WCMS_Order')) {
+				WCMS_Order::instance()->reduce_stock_for_checkout($order->get_id());
+			}
+		} catch (Throwable $e) {
+			$order = wc_get_order($order->get_id());
+			$order->update_status('failed', 'POS stock allocation failed: ' . $e->getMessage());
+			throw new RuntimeException($e->getMessage(), 0, $e);
+		}
+		// Reload flags and item locations saved during allocation before saving the status.
+		$order = wc_get_order($order->get_id());
 		$order->update_status( str_replace( 'wc-', '', $this->get_payment_status( $payment_method ) ) );
 
-		if ( class_exists( 'WCMS_Order' ) ) {
-			WCMS_Order::instance()->reduce_stock_for_order( $order->get_id() );
-		}
-
 		wc_maybe_reduce_stock_levels( $order->get_id() );
-
-		$send_receipt = ! empty( $data['send_receipt'] );
-		$recipient    = $manual_email ? $manual_email : $order->get_billing_email();
-		$invoice_sent = false;
-		if ( $send_receipt && $recipient && is_email( $recipient ) ) {
-			$this->email_service->send_receipt( $order->get_id(), $recipient );
-			$invoice_sent = true;
-			$order->add_order_note(
-				sprintf(
-					/* translators: %s is recipient email address. */
-					__( 'LightPOS invoice sent to %s.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-					$recipient
-				)
-			);
-		}
 
 		$order_data = [
 			'order_id'           => $order->get_id(),
@@ -241,18 +261,59 @@ class Minimal_POS_Checkout_Service {
 			'total_html'         => wc_price( (float) $order->get_total(), [ 'currency' => $order->get_currency() ] ),
 			'currency'           => $order->get_currency(),
 			'payment_method'     => $order->get_payment_method_title(),
+			'bank_reference'     => $bank_reference,
 			'billing_email'      => $order->get_billing_email(),
-			'invoice_email'      => $recipient,
-			'invoice_sent'       => $invoice_sent,
+			'invoice_email'      => Minimal_POS_Order_Service::get_invoice_email( $order ),
+			'invoice_sent'       => false,
 			'can_print_receipt'  => 'yes' === $this->settings->get( 'receipt_printing' ),
 			'receipt_url'        => 'yes' === $this->settings->get( 'receipt_printing' ) ? Minimal_POS_Router::get_receipt_url( $order->get_id() ) : '',
+			...Minimal_POS_WCPDF_Invoice_Integration::create_invoice_action( $order ),
 		];
 
 		$this->cart_service->clear_pos_state();
 
 		do_action( 'minimal_pos_after_checkout', $order->get_id(), $order_data );
 
-		return $order_data;
+		/**
+		 * Filters the checkout response payload before it is sent to the POS browser.
+		 *
+		 * Fires after `minimal_pos_after_checkout`, so add-ons that act synchronously
+		 * on that action (e.g. a fiscalization module) can add their own result data
+		 * here on the same request.
+		 *
+		 * @param array<string,mixed> $order_data Checkout response payload.
+		 * @param WC_Order            $order Order object.
+		 * @param array<string,mixed> $data Raw checkout request payload.
+		 */
+		return apply_filters( 'minimal_pos_checkout_response', $order_data, $order, $data );
+	}
+
+	/**
+	 * Copy calculated fees (including capped discounts) and manual delivery.
+	 *
+	 * @param WC_Order $order Destination order.
+	 */
+	private function copy_cart_adjustments_to_order( WC_Order $order ): void {
+		$shipping_ids = array_column( $this->cart_service->get_shipping_lines(), 'id' );
+		foreach ( WC()->cart->get_fees() as $fee_key => $cart_fee ) {
+			if ( 0 === strpos( (string) $fee_key, 'minimal-pos-custom-' ) ) {
+				continue;
+			}
+			if ( in_array( $fee_key, $shipping_ids, true ) ) {
+				$item = new WC_Order_Item_Shipping();
+				$item->set_method_title( $cart_fee->name );
+				$item->set_method_id( 'minimal_pos_manual' );
+			} else {
+				$item = new WC_Order_Item_Fee();
+				$item->set_name( $cart_fee->name );
+				$item->set_amount( $cart_fee->amount );
+				$item->set_tax_status( $cart_fee->taxable ? 'taxable' : 'none' );
+				$item->set_tax_class( $cart_fee->taxable ? $cart_fee->tax_class : '0' );
+			}
+			$item->set_total( $cart_fee->total );
+			$item->set_taxes( [ 'total' => $cart_fee->tax_data ] );
+			$order->add_item( $item );
+		}
 	}
 
 	/**
@@ -357,19 +418,52 @@ class Minimal_POS_Checkout_Service {
 			}
 		}
 
-		foreach ( (array) ( $customer['custom_meta'] ?? [] ) as $meta_key => $value ) {
-			$meta_key = sanitize_key( (string) $meta_key );
+		// Every customer field configured in LightPOS settings, stored under its
+		// WooCommerce order meta key (user meta billing_ic -> order _billing_ic).
+		$custom_meta = (array) ( $customer['custom_meta'] ?? [] );
 
-			if ( '' === $meta_key ) {
+		foreach ( $custom_meta as $meta_key => $value ) {
+			Minimal_POS_Customer_Service::set_order_customer_meta( $order, (string) $meta_key, (string) $value );
+		}
+
+		// IČ/DIČ/IČ DPH are also exposed as billing[ic|dic|icdph]; keep them on the
+		// order even when they are not configured as POS customer fields.
+		$legacy = [
+			'billing_ic'      => 'ic',
+			'billing_dic'     => 'dic',
+			'billing_dic_dph' => 'icdph',
+		];
+
+		foreach ( $legacy as $meta_key => $billing_key ) {
+			if ( array_key_exists( $meta_key, $custom_meta ) ) {
 				continue;
 			}
 
-			$order->update_meta_data( $meta_key, (string) $value );
+			Minimal_POS_Customer_Service::set_order_customer_meta( $order, $meta_key, (string) ( $customer['billing'][ $billing_key ] ?? '' ) );
+		}
+	}
+
+	/**
+	 * Store the site's default Polylang language on a new POS order.
+	 *
+	 * Polylang for WooCommerce only sets the order language during storefront
+	 * checkout. Without one, invoices and emails follow whatever language is
+	 * active in the current request (e.g. the cashier's frontend language).
+	 *
+	 * @param WC_Order $order Order.
+	 * @return void
+	 */
+	private function assign_default_order_language( WC_Order $order ): void {
+		if ( ! class_exists( 'PLLWC_Data_Store' ) || ! function_exists( 'pll_default_language' ) || ! $order->get_id() ) {
+			return;
 		}
 
-		$order->update_meta_data( 'billing_ic', (string) ( $customer['billing']['ic'] ?? '' ) );
-		$order->update_meta_data( 'billing_dic', (string) ( $customer['billing']['dic'] ?? '' ) );
-		$order->update_meta_data( 'billing_dic_dph', (string) ( $customer['billing']['icdph'] ?? '' ) );
+		$data_store = PLLWC_Data_Store::load( 'order_language' );
+		$default    = (string) pll_default_language( 'slug' );
+
+		if ( '' !== $default && empty( $data_store->get_language( $order->get_id() ) ) ) {
+			$data_store->set_language( $order->get_id(), $default );
+		}
 	}
 
 	/**
@@ -383,8 +477,8 @@ class Minimal_POS_Checkout_Service {
 		$status   = ! empty( $statuses[ $payment_method ] ) ? (string) $statuses[ $payment_method ] : 'wc-processing';
 
 		if (
-			in_array( $payment_method, [ 'cash', 'card_terminal', 'other' ], true ) &&
-			in_array( $status, [ 'wc-completed', 'wc-processing', Minimal_POS_Order_Service::STATUS_COMPLETED ], true )
+			in_array( $payment_method, [ 'cash', 'card_terminal', 'bank_transfer', 'other' ], true ) &&
+			in_array( $status, [ 'wc-completed', 'wc-processing', 'wc-on-hold', Minimal_POS_Order_Service::STATUS_COMPLETED ], true )
 		) {
 			return Minimal_POS_Order_Service::STATUS_COMPLETED;
 		}

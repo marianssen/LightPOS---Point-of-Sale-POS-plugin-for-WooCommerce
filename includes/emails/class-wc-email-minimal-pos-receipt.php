@@ -126,4 +126,54 @@ class Minimal_POS_WC_Email_Receipt extends WC_Email {
 			$this->template_base
 		);
 	}
+
+	/**
+	 * Get attachments for the receipt email.
+	 *
+	 * When enabled in LightPOS settings, attach the rendered receipt as an HTML
+	 * file. PDF invoice attachments remain the responsibility of a dedicated
+	 * invoice plugin through WooCommerce's standard attachment filter.
+	 *
+	 * @return string[]
+	 */
+	public function get_attachments() {
+		$attachments = parent::get_attachments();
+		$settings    = get_option( 'minimal_pos_settings', [] );
+
+		if (
+			! is_array( $settings ) ||
+			'yes' !== ( $settings['receipt_email_attachment'] ?? 'no' ) ||
+			! $this->object instanceof WC_Order
+		) {
+			return $attachments;
+		}
+
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$filename = sanitize_file_name( sprintf( 'lightpos-receipt-%s.html', $this->object->get_order_number() ) );
+		$temp_path = wp_tempnam( $filename );
+		$path      = $temp_path ? preg_replace( '/\\.tmp$/', '.html', $temp_path ) : false;
+
+		if ( ! $path || ! rename( $temp_path, $path ) || false === file_put_contents( $path, $this->get_content_html() ) ) {
+			if ( $temp_path && file_exists( $temp_path ) ) {
+				wp_delete_file( $temp_path );
+			}
+
+			return $attachments;
+		}
+
+		register_shutdown_function(
+			static function () use ( $path ): void {
+				if ( file_exists( $path ) ) {
+					wp_delete_file( $path );
+				}
+			}
+		);
+
+		$attachments[] = $path;
+
+		return $attachments;
+	}
 }

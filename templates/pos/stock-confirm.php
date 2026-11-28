@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<dialog class="minimal-pos-dialog minimal-pos-dialog-compact" id="minimal-pos-stock-confirm-dialog">
+<dialog class="minimal-pos-dialog minimal-pos-dialog-compact" id="minimal-pos-stock-confirm-dialog" aria-labelledby="minimal-pos-stock-confirm-title" aria-describedby="minimal-pos-stock-confirm-message">
 	<div class="minimal-pos-dialog-header">
 		<h2 id="minimal-pos-stock-confirm-title"><?php esc_html_e( 'Stock warning', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></h2>
 		<button type="button" class="minimal-pos-icon-button" data-action="close-stock-confirm" aria-label="<?php esc_attr_e( 'Close', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?>">×</button>

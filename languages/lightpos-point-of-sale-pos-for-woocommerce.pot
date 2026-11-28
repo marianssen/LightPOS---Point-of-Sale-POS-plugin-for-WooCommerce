@@ -42,8 +42,40 @@ msgid ""
 "dynamically from their linked records. No product resave is required."
 msgstr ""
 
+#: includes/class-settings.php:293
+msgid "Attach receipt to email"
+msgstr ""
+
+#: includes/class-settings.php:295
+msgid "Attach the LightPOS receipt as an HTML file to receipt emails."
+msgstr ""
+
 #: includes/class-assets.php:105 templates/pos/product-card.php:21
 msgid "Add"
+msgstr ""
+
+#: templates/pos/cart.php:94
+msgid "Add product"
+msgstr ""
+
+#: templates/pos/cart.php:25 templates/pos/cart.php:88
+msgid "Custom product"
+msgstr ""
+
+#: templates/pos/cart.php:91
+msgid "Product title"
+msgstr ""
+
+#: templates/pos/cart.php:92
+msgid "Price incl. VAT"
+msgstr ""
+
+#: templates/pos/cart.php:93
+msgid "VAT rate"
+msgstr ""
+
+#: includes/class-rest-controller.php:410
+msgid "No VAT rate"
 msgstr ""
 
 #: includes/class-settings.php:318
@@ -204,7 +236,7 @@ msgid "Cancelled from LightPOS."
 msgstr ""
 
 #: includes/class-checkout-service.php:82
-msgid "Card terminal"
+msgid "Card"
 msgstr ""
 
 #: templates/pos/cart.php:12
@@ -285,6 +317,10 @@ msgstr ""
 msgid "Currency adapter"
 msgstr ""
 
+#: includes/class-settings.php:270
+msgid "Choose where LightPOS reads product prices and the currency used in the POS. Select the multi-currency plugin used on this site, or leave Auto detect selected."
+msgstr ""
+
 #: includes/class-assets.php:122 includes/class-assets.php:163
 #: templates/pos/customer-form.php:14
 msgid "Customer"
@@ -302,6 +338,10 @@ msgstr ""
 msgid "Customer selected."
 msgstr ""
 
+#: includes/class-assets.php
+msgid "Customer saved."
+msgstr ""
+
 #: templates/pos/customer-search.php:12
 msgid "Customers"
 msgstr ""
@@ -316,6 +356,10 @@ msgstr ""
 
 #: includes/class-settings.php:238
 msgid "Default stock filter"
+msgstr ""
+
+#: includes/class-settings.php:261
+msgid "Choose which filter dropdowns cashiers can use in the POS product list."
 msgstr ""
 
 #: includes/class-settings.php:287
@@ -452,10 +496,30 @@ msgstr ""
 msgid "Invoice sent."
 msgstr ""
 
+#: templates/pos/checkout.php
+msgid "Přijatá hotovost"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "K vrácení"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Zbývá doplatit"
+msgstr ""
+
 #: includes/class-assets.php:139
 msgid ""
 "Invoice was not sent automatically. Use the field below to send it now or "
 "resend it later."
+msgstr ""
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Plugin pro PDF faktury není aktivní."
+msgstr ""
+
+#: includes/class-assets.php includes/class-order-service.php
+msgid "Faktura zatím nebyla vygenerována."
 msgstr ""
 
 #: includes/class-assets.php:138
@@ -643,6 +707,10 @@ msgstr ""
 msgid "POS order not found."
 msgstr ""
 
+#: includes/class-settings.php:296
+msgid "PDF invoices are configured separately. A third-party plugin, such as WooCommerce PDF Invoices & Packing Slips, can be set up to attach a PDF invoice to the LightPOS Receipt email."
+msgstr ""
+
 #: templates/pos/orders.php:12
 msgid "POS orders"
 msgstr ""
@@ -720,7 +788,7 @@ msgid "Refund amount"
 msgstr ""
 
 #: includes/class-assets.php:145
-msgid "Refund order"
+msgid "Refund part of order"
 msgstr ""
 
 #: includes/class-assets.php:147
@@ -863,6 +931,9 @@ msgstr ""
 msgid "Shipping label"
 msgstr ""
 
+msgid "Shipping amount (incl. VAT)"
+msgstr ""
+
 #: templates/pos/customer-form.php:51
 msgid "Shipping last name"
 msgstr ""
@@ -954,7 +1025,7 @@ msgid "Unable to reload the POS order."
 msgstr ""
 
 #: includes/class-assets.php:140
-msgid "Use the field below to send or resend the invoice for this POS order."
+msgid "Use the field below to send the invoice for this order."
 msgstr ""
 
 #: includes/class-settings.php:308
@@ -983,4 +1054,235 @@ msgstr ""
 
 #: includes/emails/class-wc-email-minimal-pos-receipt.php:44
 msgid "Your receipt for order #{order_number}"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Refund quantity"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Enter the quantities and refund amounts including VAT. Amounts are calculated from the selected quantity and can be adjusted."
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Choose products and quantities to refund."
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Create refund"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Refund amount (incl. VAT)"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "%s pcs."
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Order actions"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Restock returned items"
+msgstr ""
+
+#: includes/class-order-service.php
+msgid "Invalid refund quantities."
+msgstr ""
+
+#: includes/class-order-service.php
+msgid "Refund amount exceeds the selected item quantity."
+msgstr ""
+
+#: includes/class-order-service.php
+msgid "Refund quantity exceeds the remaining item quantity."
+msgstr ""
+
+#: includes/class-order-service.php
+msgid "Enter the returned quantities before choosing to restock."
+msgstr ""
+
+#: includes/class-assets.php:131 templates/pos/product-card.php:21
+msgid "Variants"
+msgstr ""
+
+#: includes/class-settings.php:259
+msgid "Visible product filters"
+msgstr ""
+
+#. %s is a coupon code.
+#: includes/class-assets.php:125
+#, php-format
+msgid "Coupon %s applied."
+msgstr ""
+
+#: includes/class-cart-service.php:791
+msgid "The discount code could not be applied."
+msgstr ""
+
+#: templates/pos/product-grid.php:27
+msgid "Product view"
+msgstr ""
+
+#: templates/pos/product-grid.php:28
+msgid "Grid view"
+msgstr ""
+
+#: templates/pos/product-grid.php:29
+msgid "List view"
+msgstr ""
+
+#: templates/pos/filters.php:87
+msgid "Reset filters"
+msgstr ""
+
+#: templates/pos/cart.php
+msgid "Storno"
+msgstr ""
+
+#: templates/pos/settings.php
+msgid "Uložit"
+msgstr ""
+
+#: includes/class-assets.php:124
+msgid "Cancel the current sale and clear the cart?"
+msgstr ""
+
+#: includes/class-assets.php:125
+msgid "Sale cancelled."
+msgstr ""
+
+#: includes/class-assets.php:120
+msgid "No products found. Try changing your search or filters."
+msgstr ""
+
+#. %s is a product name.
+#: includes/class-assets.php:138 templates/pos/product-card.php:14
+#, php-format
+msgid "Add %s to cart"
+msgstr ""
+
+#. %s is a product name.
+#: includes/class-assets.php:135 templates/pos/product-card.php:14
+#, php-format
+msgid "Choose options for %s"
+msgstr ""
+
+#. The first %s is a product name and the second %s is its current cart quantity.
+#: includes/class-assets.php:148
+#, php-format
+msgid "Current quantity for %s: %s"
+msgstr ""
+
+#. %s is a product name.
+#: includes/class-assets.php:146
+#, php-format
+msgid "Decrease quantity for %s"
+msgstr ""
+
+#. %s is a product name.
+#: includes/class-assets.php:150
+#, php-format
+msgid "Increase quantity for %s"
+msgstr ""
+
+#. %s is the number of items in the cart.
+#: includes/class-assets.php:141 templates/pos/cart.php:14
+#, php-format
+msgid "Items in cart: %s"
+msgstr ""
+
+#: includes/class-assets.php:168
+msgid "No customers found."
+msgstr ""
+
+#. %s is an order number.
+#: includes/class-assets.php:196
+#, php-format
+msgid "Open order %s"
+msgstr ""
+
+#: includes/class-assets.php:173 templates/pos/product-card.php:27
+msgid "Price is not set for this product."
+msgstr ""
+
+#. %s is the number of products currently shown.
+#: includes/class-assets.php:122 templates/pos/product-grid.php:16
+#, php-format
+msgid "%s product"
+msgid_plural "%s products"
+msgstr ""
+
+#. %s is a product name.
+#: includes/class-assets.php:144
+#, php-format
+msgid "Remove %s"
+msgstr ""
+
+#. %s is a customer name.
+#: includes/class-assets.php:170
+#, php-format
+msgid "Select %s"
+msgstr ""
+
+#: templates/pos/product-grid.php:33
+msgid "Tiles per row"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Account email"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "First name"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Last name"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Company"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Phone"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Address 1"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Address 2"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "City"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Postcode"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "Country"
+msgstr ""
+
+#: templates/pos/customer-form.php
+msgid "State / County"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Load more orders"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Uložit a vybrat zákazníka"
+msgstr ""
+
+#: includes/class-assets.php
+msgid "Zákazník uložen a vybrán."
 msgstr ""

@@ -11,14 +11,13 @@ $minimal_pos_currencies       = (array) ( $minimal_pos_args['currencies'] ?? [] 
 $minimal_pos_current_currency = (string) ( $minimal_pos_args['current_currency'] ?? '' );
 $minimal_pos_interface_locales = (array) ( $minimal_pos_args['interface_locales'] ?? [] );
 $minimal_pos_current_interface_locale = (string) ( $minimal_pos_args['current_interface_locale'] ?? '' );
-$minimal_pos_admin_url        = (string) ( $minimal_pos_args['admin_url'] ?? admin_url() );
 ?>
-<dialog class="minimal-pos-dialog minimal-pos-dialog-compact" id="minimal-pos-settings-dialog">
+<dialog class="minimal-pos-dialog minimal-pos-dialog-compact" id="minimal-pos-settings-dialog" aria-labelledby="minimal-pos-settings-title">
 	<div class="minimal-pos-dialog-header">
-		<h2><?php esc_html_e( 'Settings', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></h2>
+		<h2 id="minimal-pos-settings-title"><?php esc_html_e( 'Settings', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></h2>
 		<button type="button" class="minimal-pos-icon-button" data-action="close-dialog" data-target="minimal-pos-settings-dialog" aria-label="<?php esc_attr_e( 'Close', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?>">×</button>
 	</div>
-	<div class="minimal-pos-stacked-form">
+	<form class="minimal-pos-stacked-form" id="minimal-pos-settings-form" data-current-locale="<?php echo esc_attr( $minimal_pos_current_interface_locale ); ?>">
 		<label>
 			<span><?php esc_html_e( 'Currency', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></span>
 			<select id="minimal-pos-settings-currency">
@@ -37,6 +36,6 @@ $minimal_pos_admin_url        = (string) ( $minimal_pos_args['admin_url'] ?? adm
 				</select>
 			</label>
 		<?php endif; ?>
-		<a class="minimal-pos-button minimal-pos-button-secondary minimal-pos-settings-admin-link" href="<?php echo esc_url( $minimal_pos_admin_url ); ?>"><?php esc_html_e( 'Wordpress admin', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></a>
-	</div>
+		<button type="submit" class="minimal-pos-button"><?php esc_html_e( 'Uložit', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></button>
+	</form>
 </dialog>

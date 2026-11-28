@@ -123,6 +123,19 @@ class Minimal_POS_Currency_Manager {
 	}
 
 	/**
+	 * Whether a product can be sold in the active POS currency.
+	 *
+	 * @param WC_Product  $product Product object.
+	 * @param string|null $currency Optional currency code.
+	 * @return bool
+	 */
+	public function has_product_price( WC_Product $product, ?string $currency = null ): bool {
+		$currency = $currency ? $currency : $this->get_current_currency();
+
+		return $this->get_adapter()->has_product_price( $product, $currency );
+	}
+
+	/**
 	 * Format a price.
 	 *
 	 * @param float       $price Price in store base currency.

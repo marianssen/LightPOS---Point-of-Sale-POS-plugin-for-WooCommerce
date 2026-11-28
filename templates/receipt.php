@@ -60,7 +60,7 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 	<?php wp_head(); ?>
 </head>
 <body>
-	<div class="receipt">
+	<main class="receipt">
 		<div class="receipt-header">
 			<div>
 				<?php if ( $minimal_pos_logo_url ) : ?>
@@ -89,6 +89,19 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 			</div>
 		</div>
 
+		<?php
+		/**
+		 * Fires after the receipt header/meta block.
+		 *
+		 * Used by add-ons (e.g. a fiscalization module) to print a confirmation
+		 * code / warning block onto the printable receipt.
+		 *
+		 * @param WC_Order            $order Order object.
+		 * @param array<string,mixed> $minimal_pos_settings LightPOS settings.
+		 */
+		do_action( 'minimal_pos_receipt_after_meta', $order, $minimal_pos_settings );
+		?>
+
 		<div class="receipt-section receipt-grid">
 			<div class="receipt-box">
 				<h2><?php esc_html_e( 'Seller', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></h2>
@@ -110,12 +123,14 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 		<div class="receipt-section">
 			<h2><?php esc_html_e( 'Items', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></h2>
 			<table>
+				<caption class="receipt-screen-reader-text"><?php esc_html_e( 'Receipt items', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></caption>
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Product / Service', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Qty', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Unit price', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Total', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Product / Service', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Qty', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Unit price', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?> <?php echo esc_html( WC()->countries->inc_tax_or_vat() ); ?></th>
+						<th scope="col"><?php esc_html_e( 'VAT', 'woocommerce' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Total incl. VAT', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -125,7 +140,7 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 						<?php endif; ?>
 						<?php
 						$minimal_pos_quantity   = (float) $minimal_pos_item->get_quantity();
-						$minimal_pos_line_total = (float) $minimal_pos_item->get_total() + (float) $minimal_pos_item->get_total_tax();
+						$minimal_pos_line_total = (float) $minimal_pos_item->get_subtotal() + (float) $minimal_pos_item->get_subtotal_tax();
 						$minimal_pos_unit_total = $minimal_pos_quantity > 0 ? $minimal_pos_line_total / $minimal_pos_quantity : $minimal_pos_line_total;
 						?>
 						<tr>
@@ -148,19 +163,28 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 							</td>
 							<td><?php echo esc_html( wc_format_localized_decimal( $minimal_pos_quantity ) ); ?></td>
 							<td><?php echo wp_kses_post( wc_price( $minimal_pos_unit_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<td><?php echo wp_kses_post( wc_price( (float) $minimal_pos_item->get_subtotal_tax(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 							<td><?php echo wp_kses_post( wc_price( $minimal_pos_line_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>
-					<?php foreach ( $order->get_items( 'fee' ) as $minimal_pos_item ) : ?>
-						<?php if ( ! $minimal_pos_item instanceof WC_Order_Item_Fee ) : ?>
-							<?php continue; ?>
-						<?php endif; ?>
+					<?php foreach ( $order->get_items( [ 'fee', 'shipping' ] ) as $minimal_pos_item ) : ?>
 						<?php $minimal_pos_fee_total = (float) $minimal_pos_item->get_total() + (float) $minimal_pos_item->get_total_tax(); ?>
 						<tr>
 							<td><?php echo esc_html( $minimal_pos_item->get_name() ); ?></td>
 							<td>-</td>
 							<td><?php echo wp_kses_post( wc_price( $minimal_pos_fee_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<td><?php echo wp_kses_post( wc_price( (float) $minimal_pos_item->get_total_tax(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 							<td><?php echo wp_kses_post( wc_price( $minimal_pos_fee_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+					<?php foreach ( $order->get_items( 'coupon' ) as $minimal_pos_coupon ) : ?>
+						<?php $minimal_pos_coupon_total = (float) $minimal_pos_coupon->get_discount() + (float) $minimal_pos_coupon->get_discount_tax(); ?>
+						<tr>
+							<td><?php echo esc_html( __( 'Discount', 'lightpos-point-of-sale-pos-for-woocommerce' ) . ': ' . $minimal_pos_coupon->get_code() ); ?></td>
+							<td>-</td>
+							<td><?php echo wp_kses_post( wc_price( -$minimal_pos_coupon_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<td><?php echo wp_kses_post( wc_price( -(float) $minimal_pos_coupon->get_discount_tax(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<td><?php echo wp_kses_post( wc_price( -$minimal_pos_coupon_total, [ 'currency' => $order->get_currency() ] ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
@@ -169,34 +193,41 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 
 		<div class="receipt-totals">
 			<table class="receipt-totals-table">
+				<caption class="receipt-screen-reader-text"><?php esc_html_e( 'Receipt totals', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></caption>
 				<tbody>
 					<tr>
-						<td><?php esc_html_e( 'Subtotal', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></td>
+						<th scope="row"><?php esc_html_e( 'Subtotal', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?> <?php echo esc_html( WC()->countries->ex_tax_or_vat() ); ?></th>
 						<td><?php echo wp_kses_post( wc_price( (float) $order->get_subtotal(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 					</tr>
+					<?php foreach ( $order->get_fees() as $minimal_pos_fee ) : ?>
+						<tr>
+							<th scope="row"><?php echo esc_html( $minimal_pos_fee->get_name() . ' ' . WC()->countries->ex_tax_or_vat() ); ?></th>
+							<td><?php echo wp_kses_post( wc_price( (float) $minimal_pos_fee->get_total(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
 					<?php foreach ( $minimal_pos_tax_totals as $minimal_pos_tax_total ) : ?>
 						<tr>
-							<td><?php
+							<th scope="row"><?php
 							/* translators: %s is the tax label, for example a VAT rate name. */
 							echo esc_html( sprintf( __( 'VAT %s', 'lightpos-point-of-sale-pos-for-woocommerce' ), $minimal_pos_tax_total->label ) );
-							?></td>
+							?></th>
 							<td><?php echo wp_kses_post( $minimal_pos_tax_total->formatted_amount ); ?></td>
 						</tr>
 					<?php endforeach; ?>
 					<?php if ( (float) $order->get_total_shipping() > 0 ) : ?>
 						<tr>
-							<td><?php esc_html_e( 'Shipping', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></td>
-							<td><?php echo wp_kses_post( wc_price( (float) $order->get_total_shipping() + (float) $order->get_shipping_tax(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<th scope="row"><?php esc_html_e( 'Shipping', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?> <?php echo esc_html( WC()->countries->ex_tax_or_vat() ); ?></th>
+							<td><?php echo wp_kses_post( wc_price( (float) $order->get_total_shipping(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 						</tr>
 					<?php endif; ?>
 					<?php if ( (float) $order->get_discount_total() > 0 ) : ?>
 						<tr>
-							<td><?php esc_html_e( 'Discount', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></td>
-							<td>-<?php echo wp_kses_post( wc_price( (float) $order->get_discount_total() + (float) $order->get_discount_tax(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
+							<th scope="row"><?php esc_html_e( 'Discount', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?> <?php echo esc_html( WC()->countries->ex_tax_or_vat() ); ?></th>
+							<td>-<?php echo wp_kses_post( wc_price( (float) $order->get_discount_total(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 						</tr>
 					<?php endif; ?>
 					<tr>
-						<td><?php esc_html_e( 'Total incl. VAT', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></td>
+						<th scope="row"><?php esc_html_e( 'Total incl. VAT', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></th>
 						<td><?php echo wp_kses_post( wc_price( (float) $order->get_total(), [ 'currency' => $order->get_currency() ] ) ); ?></td>
 					</tr>
 				</tbody>
@@ -210,11 +241,20 @@ $minimal_pos_tax_totals = $order->get_tax_totals();
 			</div>
 		<?php endif; ?>
 
+		<?php
+		/**
+		 * Fires before the receipt print button.
+		 *
+		 * @param WC_Order            $order Order object.
+		 * @param array<string,mixed> $minimal_pos_settings LightPOS settings.
+		 */
+		do_action( 'minimal_pos_receipt_before_actions', $order, $minimal_pos_settings );
+		?>
+
 		<div class="receipt-actions">
-			<p><?php esc_html_e( 'This receipt uses the current browser print dialog.', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></p>
-			<button type="button" class="receipt-print-button" onclick="window.print();"><?php esc_html_e( 'Print receipt', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></button>
+			<button type="button" class="receipt-print-button" id="minimal-pos-print-receipt"><?php esc_html_e( 'Print receipt', 'lightpos-point-of-sale-pos-for-woocommerce' ); ?></button>
 		</div>
-	</div>
+	</main>
 	<?php wp_footer(); ?>
 </body>
 </html>

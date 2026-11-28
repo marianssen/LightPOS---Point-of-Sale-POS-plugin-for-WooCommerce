@@ -97,6 +97,10 @@ class Minimal_POS_REST_Controller {
 	 */
 	public function register_hooks(): void {
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
+
+		// The POS calls POST /background/dispatch after checkout, so add-ons can
+		// queue jobs without starting the runner inside the checkout request.
+		add_filter( 'minimal_pos_dispatches_background_jobs', '__return_true' );
 	}
 
 	/**
@@ -147,6 +151,16 @@ class Minimal_POS_REST_Controller {
 
 		register_rest_route(
 			'minimal-pos/v1',
+			'/cart/clear',
+			[
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'clear_cart' ],
+				'permission_callback' => [ $this, 'can_manage_cart' ],
+			]
+		);
+
+		register_rest_route(
+			'minimal-pos/v1',
 			'/currency',
 			[
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -174,6 +188,12 @@ class Minimal_POS_REST_Controller {
 				'permission_callback' => [ $this, 'can_manage_cart' ],
 			]
 		);
+
+		register_rest_route( 'minimal-pos/v1', '/cart/custom-items', [
+			'methods' => WP_REST_Server::CREATABLE,
+			'callback' => [ $this, 'add_custom_cart_item' ],
+			'permission_callback' => [ $this, 'can_manage_cart' ],
+		] );
 
 		register_rest_route(
 			'minimal-pos/v1',
@@ -298,6 +318,16 @@ class Minimal_POS_REST_Controller {
 
 		register_rest_route(
 			'minimal-pos/v1',
+			'/background/dispatch',
+			[
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'dispatch_background_jobs' ],
+				'permission_callback' => [ $this, 'can_checkout' ],
+			]
+		);
+
+		register_rest_route(
+			'minimal-pos/v1',
 			'/orders',
 			[
 				'methods'             => WP_REST_Server::READABLE,
@@ -360,12 +390,17 @@ class Minimal_POS_REST_Controller {
 	/**
 	 * Get config payload.
 	 *
+	 * The filter vocabularies (categories, tags, brands, languages, locations) are
+	 * already embedded in the server-rendered POS page, so they are only built here
+	 * on request via `?include_filters=1`.
+	 *
+	 * @param WP_REST_Request|null $request Request.
 	 * @return WP_REST_Response
 	 */
-	public function get_config(): WP_REST_Response {
-		return rest_ensure_response(
-			[
-				'filters'                => $this->product_repository->get_filter_options(),
+	public function get_config( ?WP_REST_Request $request = null ): WP_REST_Response {
+		$include_filters = $request instanceof WP_REST_Request && rest_sanitize_boolean( $request->get_param( 'include_filters' ) );
+
+		$config = [
 				'currencies'             => $this->currency_manager->get_available_currencies(),
 				'current_currency'       => $this->currency_manager->get_current_currency(),
 				'currency_source'        => $this->currency_manager->get_source_key(),
@@ -375,12 +410,31 @@ class Minimal_POS_REST_Controller {
 					'products_per_page'     => max( 50, (int) $this->settings->get( 'products_per_page' ) ),
 					'default_stock_status'  => (string) $this->settings->get( 'default_stock_status' ),
 					'guest_checkout'        => 'yes' === $this->settings->get( 'guest_checkout' ),
-					'send_receipt_default'  => 'yes' === $this->settings->get( 'send_receipt_default' ),
 					'allow_currency_switch' => 'yes' === $this->settings->get( 'allow_currency_switch' ),
 					'receipt_printing'      => 'yes' === $this->settings->get( 'receipt_printing' ),
 				],
-			]
-		);
+				'custom_product_tax_rates' => $this->get_custom_product_tax_rates(),
+		];
+
+		if ( $include_filters ) {
+			$config = [ 'filters' => $this->product_repository->get_filter_options() ] + $config;
+		}
+
+		return rest_ensure_response( $config );
+	}
+
+	private function get_custom_product_tax_rates(): array {
+		$rates = [];
+		foreach ( array_merge( [ '' ], WC_Tax::get_tax_class_slugs() ) as $tax_class ) {
+			foreach ( (array) WC_Tax::get_rates_for_tax_class( $tax_class ) as $rate ) {
+				$label = sprintf( '%s%% — %s', wc_format_decimal( $rate->tax_rate, 2 ), $rate->tax_rate_name ?: __( 'VAT', 'lightpos-point-of-sale-pos-for-woocommerce' ) );
+				// WooCommerce stores one row per country/region; the POS only submits the
+				// tax class, so identical entries are listed once.
+				$rates[ $tax_class . '|' . $label ] = [ 'tax_class' => $tax_class, 'label' => $label ];
+			}
+		}
+		$rates = array_values( $rates );
+		return $rates ?: [ [ 'tax_class' => '', 'label' => __( 'No VAT rate', 'lightpos-point-of-sale-pos-for-woocommerce' ) ] ];
 	}
 
 	/**
@@ -430,6 +484,7 @@ class Minimal_POS_REST_Controller {
 				'search'       => $request->get_param( 'search' ),
 				'stock_status' => $request->get_param( 'stock_status' ),
 				'page'         => $request->get_param( 'page' ),
+				'cursor'       => (string) $request->get_param( 'cursor' ),
 				'per_page'     => $request->get_param( 'per_page' ) ? $request->get_param( 'per_page' ) : max( 50, (int) $this->settings->get( 'products_per_page' ) ),
 				'category'     => $request->get_param( 'category' ),
 				'brand'        => $request->get_param( 'brand' ),
@@ -468,12 +523,31 @@ class Minimal_POS_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_cart(): WP_REST_Response {
-		$cart = $this->cart_service->get_cart_data();
+		return rest_ensure_response( $this->with_selected_customer( $this->cart_service->get_cart_data() ) );
+	}
+
+	/**
+	 * Attach the full selected customer record to a serialized cart.
+	 *
+	 * @param array<string,mixed> $cart Serialized cart.
+	 * @return array<string,mixed>
+	 */
+	private function with_selected_customer( array $cart ): array {
 		if ( ! empty( $cart['selected_customer_id'] ) ) {
 			$cart['selected_customer'] = $this->customer_service->get_customer( (int) $cart['selected_customer_id'] );
 		}
 
-		return rest_ensure_response( $cart );
+		return $cart;
+	}
+
+	/**
+	 * Clear the active POS sale.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function clear_cart(): WP_REST_Response {
+		$this->cart_service->clear_pos_state();
+		return $this->get_cart();
 	}
 
 	/**
@@ -483,9 +557,17 @@ class Minimal_POS_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function set_currency( WP_REST_Request $request ): WP_REST_Response {
-		return rest_ensure_response(
-			$this->cart_service->set_currency( (string) $request->get_param( 'currency' ) )
-		);
+		try {
+			return rest_ensure_response(
+				$this->cart_service->set_currency( (string) $request->get_param( 'currency' ) )
+			);
+		} catch ( InvalidArgumentException $exception ) {
+			return new WP_Error(
+				'minimal_pos_currency_switch_failed',
+				$exception->getMessage(),
+				[ 'status' => 400 ]
+			);
+		}
 	}
 
 	/**
@@ -495,8 +577,12 @@ class Minimal_POS_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function set_customer( WP_REST_Request $request ): WP_REST_Response {
+		// Same payload as GET /cart, so the client can apply it directly instead of
+		// following up with a second cart request (and a second totals calculation).
 		return rest_ensure_response(
-			$this->cart_service->set_selected_customer_id( absint( $request->get_param( 'customer_id' ) ) )
+			$this->with_selected_customer(
+				$this->cart_service->set_selected_customer_id( absint( $request->get_param( 'customer_id' ) ) )
+			)
 		);
 	}
 
@@ -524,6 +610,14 @@ class Minimal_POS_REST_Controller {
 			return rest_ensure_response( $result );
 		} catch ( Throwable $throwable ) {
 			return new WP_Error( 'minimal_pos_cart_error', $throwable->getMessage(), [ 'status' => 400 ] );
+		}
+	}
+
+	public function add_custom_cart_item( WP_REST_Request $request ) {
+		try {
+			return rest_ensure_response( $this->cart_service->add_custom_item( (string) $request->get_param( 'title' ), (string) $request->get_param( 'sku' ), (float) $request->get_param( 'price' ), (string) $request->get_param( 'tax_class' ) ) );
+		} catch ( Throwable $throwable ) {
+			return new WP_Error( 'minimal_pos_custom_product_error', $throwable->getMessage(), [ 'status' => 400 ] );
 		}
 	}
 
@@ -569,12 +663,18 @@ class Minimal_POS_REST_Controller {
 	 * Apply coupon.
 	 *
 	 * @param WP_REST_Request $request Request.
-	 * @return WP_REST_Response
+	 * @return WP_REST_Response|WP_Error
 	 */
-	public function apply_coupon( WP_REST_Request $request ): WP_REST_Response {
-		return rest_ensure_response(
-			$this->cart_service->apply_coupon( (string) $request->get_param( 'code' ) )
-		);
+	public function apply_coupon( WP_REST_Request $request ) {
+		try {
+			return rest_ensure_response(
+				$this->cart_service->apply_coupon( (string) $request->get_param( 'code' ) )
+			);
+		} catch ( Throwable $throwable ) {
+			return rest_ensure_response(
+				new WP_Error( 'minimal_pos_coupon_error', $throwable->getMessage(), [ 'status' => 400 ] )
+			);
+		}
 	}
 
 	/**
@@ -640,7 +740,7 @@ class Minimal_POS_REST_Controller {
 			$this->customer_service->search_customers(
 				sanitize_text_field( (string) $request->get_param( 'search' ) ),
 				max( 1, absint( $request->get_param( 'page' ) ) ),
-				max( 1, min( 50, absint( $request->get_param( 'per_page' ) ) ) )
+				max( 1, min( 50, absint( $request->get_param( 'per_page' ) ?: 20 ) ) )
 			)
 		);
 	}
@@ -668,7 +768,8 @@ class Minimal_POS_REST_Controller {
 	 */
 	public function create_customer( WP_REST_Request $request ) {
 		try {
-			return rest_ensure_response( $this->customer_service->create_customer( $request->get_json_params() ) );
+			$customer = $this->customer_service->create_customer( $request->get_json_params() );
+			return rest_ensure_response( $this->maybe_select_saved_customer( $request, $customer ) );
 		} catch ( Throwable $throwable ) {
 			return new WP_Error( 'minimal_pos_customer_create_failed', $throwable->getMessage(), [ 'status' => 400 ] );
 		}
@@ -682,15 +783,40 @@ class Minimal_POS_REST_Controller {
 	 */
 	public function update_customer( WP_REST_Request $request ) {
 		try {
-			return rest_ensure_response(
-				$this->customer_service->update_customer(
-					absint( $request['id'] ),
-					$request->get_json_params()
-				)
+			$customer = $this->customer_service->update_customer(
+				absint( $request['id'] ),
+				$request->get_json_params()
 			);
+			return rest_ensure_response( $this->maybe_select_saved_customer( $request, $customer ) );
 		} catch ( Throwable $throwable ) {
 			return new WP_Error( 'minimal_pos_customer_update_failed', $throwable->getMessage(), [ 'status' => 400 ] );
 		}
+	}
+
+	/**
+	 * Optionally select a just-saved customer in the POS cart in the same request.
+	 *
+	 * When the client sends `select_customer: true`, the response becomes
+	 * `{ customer, cart }` (cart shaped like GET /cart), saving the follow-up
+	 * POST /cart/customer round-trip and a second WordPress bootstrap. Without the
+	 * flag the response is the plain customer record, as before.
+	 *
+	 * @param WP_REST_Request     $request Request.
+	 * @param array<string,mixed> $customer Saved customer record.
+	 * @return array<string,mixed>
+	 */
+	private function maybe_select_saved_customer( WP_REST_Request $request, array $customer ): array {
+		if ( ! rest_sanitize_boolean( $request->get_param( 'select_customer' ) ) || empty( $customer['id'] ) ) {
+			return $customer;
+		}
+
+		$cart                      = $this->cart_service->set_selected_customer_id( (int) $customer['id'] );
+		$cart['selected_customer'] = $customer;
+
+		return [
+			'customer' => $customer,
+			'cart'     => $cart,
+		];
 	}
 
 	/**
@@ -700,11 +826,52 @@ class Minimal_POS_REST_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function checkout( WP_REST_Request $request ) {
+		// Keep loopback requests out of the request the cashier waits for. WP-Cron's
+		// spawn is a "non-blocking" HTTP request to this site that can still take
+		// ~1 s; it runs on the next request instead (the POS reloads the cart and
+		// products right after checkout). Background jobs queued during checkout
+		// (EET, notifications) are started by POST /background/dispatch.
+		remove_action( 'shutdown', '_wp_cron' );
+
 		try {
 			return rest_ensure_response( $this->checkout_service->checkout( $request->get_json_params() ) );
+		} catch ( Minimal_POS_Tax_Guard_Exception $exception ) {
+			return new WP_Error(
+				'minimal_pos_tax_unavailable',
+				$exception->getMessage(),
+				[
+					'status' => 409,
+					'items'  => $exception->get_item_names(),
+				]
+			);
 		} catch ( Throwable $throwable ) {
 			return new WP_Error( 'minimal_pos_checkout_failed', $throwable->getMessage(), [ 'status' => 400 ] );
 		}
+	}
+
+	/**
+	 * Start Action Scheduler now for jobs queued during checkout.
+	 *
+	 * Called by the POS right after the order-complete screen is shown, so the
+	 * loopback request that starts the background runner is paid here instead of
+	 * inside the checkout request. If this call never happens (closed tab), the
+	 * jobs still run on the next WP-Cron tick.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function dispatch_background_jobs(): WP_REST_Response {
+		$dispatched = false;
+
+		if ( class_exists( 'ActionScheduler' ) && class_exists( 'ActionScheduler_AsyncRequest_QueueRunner' ) ) {
+			try {
+				( new ActionScheduler_AsyncRequest_QueueRunner( ActionScheduler::store() ) )->maybe_dispatch();
+				$dispatched = true;
+			} catch ( Throwable $throwable ) {
+				$dispatched = false;
+			}
+		}
+
+		return rest_ensure_response( [ 'dispatched' => $dispatched ] );
 	}
 
 	/**
@@ -722,6 +889,21 @@ class Minimal_POS_REST_Controller {
 				)
 			);
 		} catch ( Throwable $throwable ) {
+			// Intentionally enabled while diagnosing invoice-send failures. Do not
+			// include the recipient address here: PHP's error log is not a secure
+			// store for customer data.
+			error_log(
+				sprintf(
+					'LightPOS send-receipt failed for order %d: %s in %s:%d%s%s',
+					absint( $request['id'] ),
+					$throwable->getMessage(),
+					$throwable->getFile(),
+					$throwable->getLine(),
+					PHP_EOL,
+					$throwable->getTraceAsString()
+				)
+			);
+
 			return new WP_Error( 'minimal_pos_receipt_failed', $throwable->getMessage(), [ 'status' => 400 ] );
 		}
 	}
@@ -784,7 +966,15 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_access_pos(): bool {
-		return current_user_can( 'minimal_pos_access' );
+		$can_access = $this->is_pos_enabled() && current_user_can( 'minimal_pos_access' );
+
+		if ( $can_access ) {
+			// Product endpoints do not otherwise need the cart, but they must share
+			// the active register currency with cart and checkout endpoints.
+			$this->cart_service->ensure_context();
+		}
+
+		return $can_access;
 	}
 
 	/**
@@ -793,7 +983,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_manage_cart(): bool {
-		return current_user_can( 'minimal_pos_manage_cart' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_manage_cart' );
 	}
 
 	/**
@@ -802,7 +992,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_apply_discounts(): bool {
-		return current_user_can( 'minimal_pos_manage_cart' ) && current_user_can( 'minimal_pos_apply_discounts' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_manage_cart' ) && current_user_can( 'minimal_pos_apply_discounts' );
 	}
 
 	/**
@@ -812,7 +1002,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_add_fee_line( WP_REST_Request $request ): bool {
-		if ( ! current_user_can( 'minimal_pos_manage_cart' ) ) {
+		if ( ! $this->is_pos_enabled() || ! current_user_can( 'minimal_pos_manage_cart' ) ) {
 			return false;
 		}
 
@@ -832,7 +1022,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_remove_fee_line( WP_REST_Request $request ): bool {
-		if ( ! current_user_can( 'minimal_pos_manage_cart' ) ) {
+		if ( ! $this->is_pos_enabled() || ! current_user_can( 'minimal_pos_manage_cart' ) ) {
 			return false;
 		}
 
@@ -851,7 +1041,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_add_shipping(): bool {
-		return current_user_can( 'minimal_pos_manage_cart' ) && current_user_can( 'minimal_pos_add_shipping' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_manage_cart' ) && current_user_can( 'minimal_pos_add_shipping' );
 	}
 
 	/**
@@ -860,7 +1050,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_manage_customers(): bool {
-		return current_user_can( 'minimal_pos_manage_customers' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_manage_customers' );
 	}
 
 	/**
@@ -869,7 +1059,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_manage_orders(): bool {
-		return current_user_can( 'minimal_pos_manage_orders' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_manage_orders' );
 	}
 
 	/**
@@ -878,7 +1068,7 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_checkout(): bool {
-		return current_user_can( 'minimal_pos_checkout' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_checkout' );
 	}
 
 	/**
@@ -887,7 +1077,16 @@ class Minimal_POS_REST_Controller {
 	 * @return bool
 	 */
 	public function can_send_receipts(): bool {
-		return current_user_can( 'minimal_pos_send_receipts' );
+		return $this->is_pos_enabled() && current_user_can( 'minimal_pos_send_receipts' );
+	}
+
+	/**
+	 * Whether POS requests are currently enabled.
+	 *
+	 * @return bool
+	 */
+	private function is_pos_enabled(): bool {
+		return 'yes' === $this->settings->get( 'enabled' );
 	}
 
 	/**

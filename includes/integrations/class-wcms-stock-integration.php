@@ -27,6 +27,38 @@ class Minimal_POS_WCMS_Stock_Integration {
 	private bool $registered = false;
 
 	/**
+	 * Depth of active read-only scopes (product list / detail).
+	 *
+	 * Request-local memoization is only used inside a read scope so that a
+	 * cart mutation or checkout in the same request can never see stale
+	 * availability.
+	 *
+	 * @var int
+	 */
+	private int $read_scope_depth = 0;
+
+	/**
+	 * Memoized "is WCMS locations mode" by canonical root product ID.
+	 *
+	 * @var array<int,bool>
+	 */
+	private array $mode_cache = [];
+
+	/**
+	 * Memoized live availability by "product_id:variation_id".
+	 *
+	 * @var array<string,array{quantity:float,locations:array<int,array<string,mixed>>}>
+	 */
+	private array $availability_cache = [];
+
+	/**
+	 * Memoized variable-parent aggregates by raw parent product ID.
+	 *
+	 * @var array<int,array{quantity:float,locations:array<int,array<string,mixed>>}>
+	 */
+	private array $parent_cache = [];
+
+	/**
 	 * Get instance.
 	 *
 	 * @return self
@@ -49,6 +81,9 @@ class Minimal_POS_WCMS_Stock_Integration {
 			return;
 		}
 
+		add_action( 'minimal_pos_read_scope_begin', [ $this, 'begin_read_scope' ] );
+		add_action( 'minimal_pos_read_scope_end', [ $this, 'end_read_scope' ] );
+		add_action( 'minimal_pos_prefetch_stock', [ $this, 'prefetch_stock' ], 10, 2 );
 		add_filter( 'minimal_pos_filter_options', [ $this, 'filter_options' ] );
 		add_filter( 'minimal_pos_product_query_args', [ $this, 'filter_product_query_args' ], 10, 2 );
 		add_filter( 'minimal_pos_product_stock_data', [ $this, 'filter_product_stock_data' ], 10, 3 );
@@ -63,6 +98,169 @@ class Minimal_POS_WCMS_Stock_Integration {
 		add_filter( 'woocommerce_product_is_in_stock', [ $this, 'filter_native_is_in_stock_for_pos' ], 10, 2 );
 
 		$this->registered = true;
+	}
+
+
+	/**
+	 * Start a read-only scope in which availability may be memoized.
+	 *
+	 * @return void
+	 */
+	public function begin_read_scope(): void {
+		++$this->read_scope_depth;
+	}
+
+	/**
+	 * End a read-only scope and drop every memoized value with the outermost one.
+	 *
+	 * @return void
+	 */
+	public function end_read_scope(): void {
+		$this->read_scope_depth = max( 0, $this->read_scope_depth - 1 );
+
+		if ( 0 === $this->read_scope_depth ) {
+			$this->mode_cache         = [];
+			$this->availability_cache = [];
+			$this->parent_cache       = [];
+		}
+	}
+
+	/**
+	 * Whether memoization is currently safe.
+	 *
+	 * @return bool
+	 */
+	private function is_memoizing(): bool {
+		return $this->read_scope_depth > 0;
+	}
+
+	/**
+	 * Warm the availability memo for a set of products with one bulk read.
+	 *
+	 * Live, reservation-aware availability is requested from a bulk provider
+	 * (see the `minimal_pos_wcms_bulk_availability` filter). When no provider
+	 * answers, nothing is prefetched and the per-pair path (still memoized)
+	 * is used, so results are identical either way.
+	 *
+	 * @param WC_Product[]|WC_Product $products Products (simple, variable or variation).
+	 *                                          WordPress's do_action() unwraps a one-element array of
+	 *                                          objects into the bare object, so a single product is accepted.
+	 * @param WC_Product|null         $parent_product Parent when $products are variations.
+	 * @return void
+	 */
+	public function prefetch_stock( $products, ?WC_Product $parent_product = null ): void {
+		$products = is_array( $products ) ? $products : [ $products ];
+
+		if ( ! $this->is_memoizing() || ! has_filter( 'minimal_pos_wcms_bulk_availability' ) ) {
+			return;
+		}
+
+		$pairs = [];
+
+		foreach ( $products as $product ) {
+			if ( ! $product instanceof WC_Product ) {
+				continue;
+			}
+
+			$context = $this->resolve_product_context( $product, $parent_product );
+
+			if ( ! $context || ! $this->is_locations_mode( $context['root_product_id'] ) ) {
+				continue;
+			}
+
+			if ( $product->is_type( 'variable' ) && ! $product->is_type( 'variation' ) ) {
+				foreach ( $product->get_children() as $child_id ) {
+					$pairs[] = [ $context['root_product_id'], WCMS_Stock::canonical_id( (int) $child_id ) ];
+				}
+				continue;
+			}
+
+			$pairs[] = [ $context['root_product_id'], $context['variation_id'] ];
+		}
+
+		$this->bulk_load_availability( $pairs );
+	}
+
+	/**
+	 * Fill the availability memo for missing canonical product/variation pairs.
+	 *
+	 * Provider contract (keys are "product_id:variation_id"):
+	 * [ 'quantity' => float, 'locations' => [ [ 'id', 'name', 'slug', 'quantity' ], ... ] ]
+	 * where each quantity is max( 0, physical - active held/reserved ).
+	 *
+	 * @param array<int,array{0:int,1:int}> $pairs Canonical pairs.
+	 * @return void
+	 */
+	private function bulk_load_availability( array $pairs ): void {
+		$missing = [];
+
+		foreach ( $pairs as $pair ) {
+			$key = $pair[0] . ':' . $pair[1];
+
+			if ( ! isset( $this->availability_cache[ $key ] ) ) {
+				$missing[ $key ] = [ (int) $pair[0], (int) $pair[1] ];
+			}
+		}
+
+		if ( empty( $missing ) ) {
+			return;
+		}
+
+		/**
+		 * Bulk, live WCMS availability for canonical product/variation pairs.
+		 *
+		 * Must apply the same rules as WCMS_Inventory::available() for every
+		 * location. Return null to decline; LightPOS then reads each pair itself.
+		 *
+		 * @param array|null                    $result Null, or availability keyed by "product_id:variation_id".
+		 * @param array<int,array{0:int,1:int}> $pairs  Requested [ product_id, variation_id ] pairs.
+		 */
+		$result = apply_filters( 'minimal_pos_wcms_bulk_availability', null, array_values( $missing ) );
+
+		if ( ! is_array( $result ) ) {
+			return;
+		}
+
+		foreach ( $missing as $key => $pair ) {
+			if ( ! isset( $result[ $key ] ) || ! is_array( $result[ $key ] ) ) {
+				// A pair the provider did not answer is read individually later.
+				continue;
+			}
+
+			$this->availability_cache[ $key ] = $this->normalize_availability( $result[ $key ] );
+		}
+	}
+
+	/**
+	 * Normalize provider rows to the exact shape of the per-pair path.
+	 *
+	 * @param array<string,mixed> $data Provider data.
+	 * @return array{quantity:float,locations:array<int,array<string,mixed>>}
+	 */
+	private function normalize_availability( array $data ): array {
+		$locations = [];
+		$total     = 0.0;
+
+		foreach ( (array) ( $data['locations'] ?? [] ) as $location ) {
+			$quantity = (float) ( $location['quantity'] ?? 0 );
+
+			if ( $quantity <= 0 ) {
+				continue;
+			}
+
+			$total      += $quantity;
+			$locations[] = [
+				'id'       => (int) ( $location['id'] ?? 0 ),
+				'name'     => (string) ( $location['name'] ?? '' ),
+				'slug'     => (string) ( $location['slug'] ?? '' ),
+				'quantity' => $quantity,
+			];
+		}
+
+		return [
+			'quantity'  => $total,
+			'locations' => $locations,
+		];
 	}
 
 	/**
@@ -82,6 +280,8 @@ class Minimal_POS_WCMS_Stock_Integration {
 			[
 				'taxonomy'   => WCMS_Product_Index::TAXONOMY,
 				'hide_empty' => false,
+				'orderby'    => 'name',
+				'order'      => 'ASC',
 			]
 		);
 
@@ -169,56 +369,16 @@ class Minimal_POS_WCMS_Stock_Integration {
 	 * @return array<string,mixed>
 	 */
 	public function validate_product_stock( array $validation, WC_Product $product, int $quantity, int $product_id, int $variation_id, array $variation, array $cart_item_data = [] ): array {
-		if ( ! empty( $validation['allow_overstock'] ) ) {
-			$validation['is_valid'] = true;
+		$context = $this->resolve_product_context($product);
+		if (!$context || !$this->is_locations_mode($context['root_product_id'])) {
 			return $validation;
 		}
-
-		$context = $this->resolve_product_context( $product );
-
-		if ( ! $context || ! $this->is_locations_mode( $context['root_product_id'] ) ) {
-			return $validation;
-		}
-
-		$selected_location_id = $this->get_selected_location_id( $cart_item_data );
-		$resolved             = $this->get_single_product_stock_data( $context['root_product_id'], $context['variation_id'] );
-		$requested_quantity   = $quantity + $this->get_existing_cart_quantity( $product_id, $variation_id, $selected_location_id );
-
-		if ( $selected_location_id > 0 ) {
-			$selected_quantity = $this->get_location_quantity( $resolved['locations'], $selected_location_id );
-
-			if ( $selected_quantity >= $requested_quantity ) {
-				$validation['is_valid'] = true;
-				return $validation;
-			}
-
-			$validation['is_valid'] = false;
-			$validation['requires_confirmation'] = true;
-			$validation['available_quantity'] = $selected_quantity;
-			$validation['message']  = sprintf(
-				/* translators: %s: available quantity */
-				__( 'Only %s unit(s) are available at the selected stock location.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-				$this->format_quantity( $selected_quantity )
-			);
-
-			return $validation;
-		}
-
-		if ( $resolved['quantity'] >= $requested_quantity ) {
-			$validation['is_valid'] = true;
-			return $validation;
-		}
-
-		$validation['is_valid'] = false;
-		$validation['requires_confirmation'] = true;
-		$validation['available_quantity'] = $resolved['quantity'];
-		$validation['message']  = sprintf(
-			/* translators: %s: available quantity */
-			__( 'Only %s unit(s) are available across stock locations.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-			$this->format_quantity( $resolved['quantity'] )
-		);
-
-		return $validation;
+		$items = WC()->cart ? WC()->cart->get_cart() : [];
+		$items['minimal_pos_new_item'] = [
+			'product_id' => $context['root_product_id'], 'variation_id' => $context['variation_id'],
+			'quantity' => $quantity, WCMS_Cart::META_KEY => $this->get_selected_location_id($cart_item_data),
+		];
+		return $this->validate_location_cart($validation, $items);
 	}
 
 	/**
@@ -231,60 +391,28 @@ class Minimal_POS_WCMS_Stock_Integration {
 	 * @return array<string,mixed>
 	 */
 	public function validate_cart_item_quantity( array $validation, string $cart_item_key, int $quantity, array $cart_item ): array {
-		if ( ! empty( $validation['allow_overstock'] ) ) {
-			$validation['is_valid'] = true;
-			return $validation;
-		}
-
 		$product = $cart_item['data'] ?? null;
-
-		if ( ! $product instanceof WC_Product ) {
+		$context = $product instanceof WC_Product ? $this->resolve_product_context($product) : null;
+		if (!$context || !$this->is_locations_mode($context['root_product_id'])) {
 			return $validation;
 		}
+		$items = WC()->cart ? WC()->cart->get_cart() : [];
+		$items[$cart_item_key] = $cart_item;
+		$items[$cart_item_key]['quantity'] = $quantity;
+		return $this->validate_location_cart($validation, $items);
+	}
 
-		$context  = $this->resolve_product_context( $product );
-
-		if ( ! $context || ! $this->is_locations_mode( $context['root_product_id'] ) ) {
-			return $validation;
-		}
-
-		$resolved             = $this->get_single_product_stock_data( $context['root_product_id'], $context['variation_id'] );
-		$selected_location_id = isset( $cart_item[ WCMS_Cart::META_KEY ] ) ? absint( $cart_item[ WCMS_Cart::META_KEY ] ) : 0;
-
-		if ( $selected_location_id > 0 ) {
-			$selected_quantity = $this->get_location_quantity( $resolved['locations'], $selected_location_id );
-
-			if ( $selected_quantity >= $quantity ) {
-				$validation['is_valid'] = true;
-				return $validation;
-			}
-
-			$validation['is_valid'] = false;
-			$validation['requires_confirmation'] = true;
-			$validation['available_quantity'] = $selected_quantity;
-			$validation['message']  = sprintf(
-				/* translators: %s: available quantity */
-				__( 'Only %s unit(s) are available at the selected stock location.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-				$this->format_quantity( $selected_quantity )
-			);
-
-			return $validation;
-		}
-
-		if ( $resolved['quantity'] >= $quantity ) {
+	private function validate_location_cart(array $validation, array $items): array {
+		// A cashier override must not bypass physical location inventory.
+		$validation['allow_overstock'] = false;
+		$validation['requires_confirmation'] = false;
+		try {
+			WCMS_Cart::instance()->validate_quantities($items, true, 0);
 			$validation['is_valid'] = true;
-			return $validation;
+		} catch (\Exception $e) {
+			$validation['is_valid'] = false;
+			$validation['message'] = $e->getMessage();
 		}
-
-		$validation['is_valid'] = false;
-		$validation['requires_confirmation'] = true;
-		$validation['available_quantity'] = $resolved['quantity'];
-		$validation['message']  = sprintf(
-			/* translators: %s: available quantity */
-			__( 'Only %s unit(s) are available across stock locations.', 'lightpos-point-of-sale-pos-for-woocommerce' ),
-			$this->format_quantity( $resolved['quantity'] )
-		);
-
 		return $validation;
 	}
 
@@ -462,7 +590,17 @@ class Minimal_POS_WCMS_Stock_Integration {
 	 * @return bool
 	 */
 	private function is_locations_mode( int $product_id ): bool {
-		return WCMS_Stock::PRODUCT_MODE_LOCATIONS === WCMS_Stock::instance()->get_product_mode( $product_id );
+		if ( $this->is_memoizing() && isset( $this->mode_cache[ $product_id ] ) ) {
+			return $this->mode_cache[ $product_id ];
+		}
+
+		$is_locations = WCMS_Stock::PRODUCT_MODE_LOCATIONS === WCMS_Stock::instance()->get_product_mode( $product_id );
+
+		if ( $this->is_memoizing() ) {
+			$this->mode_cache[ $product_id ] = $is_locations;
+		}
+
+		return $is_locations;
 	}
 
 	/**
@@ -473,12 +611,18 @@ class Minimal_POS_WCMS_Stock_Integration {
 	 * @return array{quantity:float,locations:array<int,array<string,mixed>>}
 	 */
 	private function get_single_product_stock_data( int $product_id, int $variation_id ): array {
+		$memo_key = $product_id . ':' . $variation_id;
+
+		if ( $this->is_memoizing() && isset( $this->availability_cache[ $memo_key ] ) ) {
+			return $this->availability_cache[ $memo_key ];
+		}
+
 		$rows      = WCMS_Stock::instance()->get_product_stock( $product_id, $variation_id );
 		$locations = [];
 		$total     = 0.0;
 
 		foreach ( $rows as $row ) {
-			$quantity = isset( $row->quantity ) ? max( 0.0, (float) $row->quantity ) : 0.0;
+			$quantity = WCMS_Inventory::available((int) $row->location_id, $product_id, $variation_id);
 			if ( $quantity <= 0 ) {
 				continue;
 			}
@@ -492,10 +636,16 @@ class Minimal_POS_WCMS_Stock_Integration {
 			];
 		}
 
-		return [
+		$resolved = [
 			'quantity'  => $total,
 			'locations' => $locations,
 		];
+
+		if ( $this->is_memoizing() ) {
+			$this->availability_cache[ $memo_key ] = $resolved;
+		}
+
+		return $resolved;
 	}
 
 	/**
@@ -505,18 +655,31 @@ class Minimal_POS_WCMS_Stock_Integration {
 	 * @return array{quantity:float,locations:array<int,array<string,mixed>>}
 	 */
 	private function get_variable_parent_stock_data( WC_Product $product ): array {
-		$total              = 0.0;
-		$locations_by_id    = [];
-		$root_product_id    = WCMS_Stock::canonical_id( (int) $product->get_id() );
+		$parent_id = (int) $product->get_id();
 
-		foreach ( $product->get_children() as $variation_id ) {
-			$variation = wc_get_product( $variation_id );
+		if ( $this->is_memoizing() && isset( $this->parent_cache[ $parent_id ] ) ) {
+			return $this->parent_cache[ $parent_id ];
+		}
 
-			if ( ! $variation instanceof WC_Product_Variation ) {
-				continue;
+		$total           = 0.0;
+		$locations_by_id = [];
+		$root_product_id = WCMS_Stock::canonical_id( $parent_id );
+		$children        = array_map( 'intval', $product->get_children() );
+
+		if ( $this->is_memoizing() && count( $children ) > 1 ) {
+			$pairs = [];
+
+			foreach ( $children as $variation_id ) {
+				$pairs[] = [ $root_product_id, WCMS_Stock::canonical_id( $variation_id ) ];
 			}
 
-			$variation_stock = $this->get_single_product_stock_data( $root_product_id, WCMS_Stock::canonical_id( (int) $variation->get_id() ) );
+			$this->bulk_load_availability( $pairs );
+		}
+
+		// get_children() returns only existing product_variation posts, so the
+		// per-variation wc_get_product() instantiation is unnecessary here.
+		foreach ( $children as $variation_id ) {
+			$variation_stock = $this->get_single_product_stock_data( $root_product_id, WCMS_Stock::canonical_id( $variation_id ) );
 			$total          += $variation_stock['quantity'];
 
 			foreach ( $variation_stock['locations'] as $location ) {
@@ -531,10 +694,16 @@ class Minimal_POS_WCMS_Stock_Integration {
 			}
 		}
 
-		return [
+		$resolved = [
 			'quantity'  => $total,
 			'locations' => array_values( $locations_by_id ),
 		];
+
+		if ( $this->is_memoizing() ) {
+			$this->parent_cache[ $parent_id ] = $resolved;
+		}
+
+		return $resolved;
 	}
 
 	/**
